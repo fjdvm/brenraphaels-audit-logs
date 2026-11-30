@@ -1,4 +1,4 @@
-import { imsActions, moduleCatalog } from '../../src/audit-events/catalog.ts';
+import { crmsActionsByModule, crmsActionsWithoutModule, ecommerceActions, imsActions, moduleCatalog } from '../../src/audit-events/catalog.ts';
 import { afterAll, beforeAll, expect, test, vi } from 'vitest';
 import request from 'supertest';
 import { Pool } from 'pg';
@@ -487,13 +487,8 @@ test('Administrator free-text search matches description and Actor or Subject na
   expect((await search({ q: '   ' })).status).toBe(400);
 });
 
-const crmsActionsByModule: Record<string, string[]> = {
-  Orders: ['order.delivery_fee_quoted', 'order.confirmed', 'order.cancelled', 'order.placed', 'order.expired', 'order.email_sent', 'order.email_failed'],
-  Payments: ['order.marked_paid'],
-  Fulfilment: ['order.preparing', 'order.dispatched', 'order.delivered', 'order.delivery_photo_attached'],
-  Returns: ['return.approved', 'return.declined', 'return.goods_received', 'return.refunded', 'return.replaced'],
+const legacyCrmsActionsByModule: Record<string, string[]> = {
   Tickets: ['ticket.opened', 'ticket.claimed', 'ticket.released', 'ticket.status_changed', 'ticket.priority_changed'],
-  'Customer Profiles': ['walk_in_customer.created', 'walk_in_customer.updated', 'customer_profile.viewed'],
   Feedback: ['feedback.analysis_run'],
 };
 
@@ -502,7 +497,7 @@ test('CRMS accepts every Staff Action with its Module and publishes the vocabula
   const values = await request(app).get('/events/valid-values').auth(readKey, { type: 'bearer' });
   expect(values.status).toBe(200);
   const crms = values.body.sources.find((item: { source: string }) => item.source === 'CRMS');
-  for (const [module, actions] of Object.entries(crmsActionsByModule)) {
+  for (const [module, actions] of [...Object.entries(crmsActionsByModule), ...Object.entries(legacyCrmsActionsByModule)]) {
     expect(crms.modules).toContain(module);
     for (const action of actions) {
       expect(crms.actions).toContain(action);
@@ -512,7 +507,7 @@ test('CRMS accepts every Staff Action with its Module and publishes the vocabula
       expect(read.body).toMatchObject({ source: 'CRMS', module, action });
     }
   }
-  for (const action of ['crms.signed_in', 'crms.access_denied']) {
+  for (const action of crmsActionsWithoutModule) {
     expect(crms.actions).toContain(action);
     expect((await request(app).post('/events').auth(key, { type: 'bearer' }).send({ ...event, source: 'CRMS', action })).status).toBe(201);
   }
@@ -690,6 +685,18 @@ test.each(['training.created', 'rating.saved'])('metadata limits apply to the ne
     expect((await post({ [name]: 'hidden' })).status, name).toBe(400);
     expect((await post({ nested: [{ [name]: 'hidden' }] })).status, name).toBe(400);
   }
+});
+
+test('Ecommerce accepts every storefront Action and publishes it', async () => {
+  const key = await createKey(owner, 'write:Ecommerce');
+  const values = await request(app).get('/events/valid-values').auth(readKey, { type: 'bearer' });
+  const listed = values.body.sources.find((source: { source: string }) => source.source === 'Ecommerce').actions;
+  for (const action of ecommerceActions) {
+    expect(listed).toContain(action);
+    const written = await request(app).post('/events').auth(key, { type: 'bearer' }).send({ ...event, source: 'Ecommerce', action });
+    expect(written.status, action).toBe(201);
+  }
+  expect((await request(app).post('/events').auth(key, { type: 'bearer' }).send({ ...event, source: 'Ecommerce', action: 'registration' })).status).toBe(400);
 });
 
 test.each(['order.stock_reserved', 'order.stock_released'])(
