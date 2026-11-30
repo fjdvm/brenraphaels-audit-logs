@@ -61,16 +61,106 @@ export const imsActions = [
   'ims.access_denied',
 ] as const;
 
+/**
+ * CREOMS (Source CRMS) Actions by the Module they are sent with (fjdvm/epic-crms, every action and event audited,
+ * 2026-12-01). The pairing is the producer contract; Action and Module are still validated independently.
+ */
+export const crmsActionsByModule = {
+  Overview: [
+    'ai_insight.run', 'ai_insight.dismissed', 'ai_advisor.asked',
+    'dashboard.pdf_exported', 'dashboard.ai_insights_pdf_exported', 'feedback.analysis_run',
+  ],
+  'Customer Profiles': [
+    'walk_in_customer.created', 'walk_in_customer.updated', 'customer_profile.viewed',
+    'customer_note.created', 'customer_note.viewed',
+    'customer_task.created', 'customer_task.done', 'customer_task.reopened',
+    'customer_task.due_date_changed', 'customer_task.reassigned',
+  ],
+  Orders: [
+    'order.placed', 'order.expired', 'order.email_sent', 'order.email_failed', 'order.email_resent',
+    'order.delivery_fee_quoted', 'order.confirmed', 'order.rejected', 'order.cancelled', 'order.items_cancelled',
+    'order.cancellation_requested', 'order.cancel_request_approved', 'order.cancel_request_declined',
+    'order.packing_slip_downloaded', 'cod_flag.raised', 'cod_flag.ask_gcash', 'cod_amount.changed',
+    'storefront.sync_requested',
+  ],
+  'Products & Stocks': [
+    'product_content.published', 'product_content.removed', 'product_price.changed', 'product_image.saved',
+    'product_stock.synced', 'product.removed',
+  ],
+  Payments: [
+    'order.marked_paid', 'refund.checked', 'refund.retried', 'refund.restarted', 'refund.sent_by_hand',
+  ],
+  Fulfilment: [
+    'order.preparing', 'order.dispatched', 'order.dispatch_updated', 'order.delivered', 'order.delivered_by_courier',
+    'order.delivery_photo_attached', 'order.delivery_photo_reconciled', 'order.cod_collected',
+    'order.cancelled_after_dispatch', 'order.cancellation_proof_reconciled',
+    'failed_delivery.recorded', 'failed_delivery.rebooked', 'failed_delivery.restocked', 'failed_delivery.written_off',
+    'delivery_photo.imported',
+  ],
+  Returns: [
+    'return.approved', 'return.declined', 'return.goods_received', 'return.refunded', 'return.replaced',
+    'return.decided', 'return.inspected', 'return.refund_approved', 'return.refund_started',
+    'return.refund_destination_viewed', 'return.refund_destination_changed', 'return.refund_proof_saved',
+    'return.refund_proof_reconciled', 'return.replacement_order_created', 'return.window_extended',
+    'refund_proof.read', 'refund_proof.corrected', 'refund_proof.flag_overridden',
+    'writeoff.requested', 'writeoff.approved',
+  ],
+  'Customer Support': [
+    'ticket.opened', 'ticket.claimed', 'ticket.released', 'ticket.status_changed', 'ticket.priority_changed',
+    'ticket.category_changed', 'ticket.ai_priority_accepted', 'ticket.ai_category_accepted',
+    'ticket.replied', 'ticket.note_added', 'ticket.put_on_hold', 'ticket.taken_off_hold', 'ticket.escalated',
+    'ticket.reassigned', 'ticket.drafted_reply_requested', 'ticket.drafted_reply_sent',
+    'order_assistant.answer_marked_wrong',
+  ],
+  Management: [
+    'approval.requested', 'approval.claimed', 'approval.granted', 'approval.declined', 'approval_limit.changed',
+    'ai_suggestion.accepted', 'free_delivery_threshold.changed', 'payment_window.changed',
+    'payment_account.added', 'payment_account.edited', 'payment_account.deleted', 'payment_account.activated',
+    'payment_account.deactivated', 'payment_account.qr_set', 'payment_account.qr_removed',
+    'payment_method.enabled', 'payment_method.disabled', 'service_levels.changed', 'automatic_checks.changed',
+    'senior_pwd_discount.changed', 'pwd.id_read', 'pwd.photo_viewed', 'pwd.approved', 'pwd.declined', 'pwd.revoked',
+  ],
+  System: ['system.error'],
+} as const;
+
+/** CRMS Actions sent with no Module: signing in and out, refused access, and uploaded files shared by every screen. */
+export const crmsActionsWithoutModule = [
+  'crms.signed_in', 'crms.signed_out', 'crms.access_denied', 'file.upload_started', 'file.uploaded', 'file.viewed',
+] as const;
+
+/** Customer-facing storefront Actions (Source Ecommerce). Staff actions taken through CREOMS are recorded by CRMS only. */
+export const ecommerceActions = [
+  // Kept so earlier events stay valid.
+  'customer.address_changed', 'order.cancelled', 'order.packed', 'order.stock_reserved', 'order.stock_released',
+  'feedback.request_sent',
+  // Account and sign-in.
+  'customer.signed_up', 'customer.welcome_email_sent', 'customer.returned', 'customer.welcome_back_email_sent',
+  'customer.signed_in', 'customer.sign_in_failed', 'customer.signed_out',
+  'customer.password_changed', 'customer.password_reset_requested', 'customer.password_reset_completed',
+  'customer.email_verified', 'customer.verification_resent', 'customer.profile_completed', 'customer.profile_updated',
+  'customer.address_added', 'customer.address_updated', 'customer.address_removed', 'customer.default_address_set',
+  'customer.account_deleted', 'senior_pwd.id_uploaded',
+  // Orders and payment.
+  'order.placed', 'order.expired', 'order.cancel_requested', 'order.cancel_request_withdrawn',
+  'order.received_confirmed', 'order.feedback_submitted',
+  'payment.invoice_created', 'payment.completed', 'payment.expired',
+  'refund.succeeded', 'refund.failed', 'payout.succeeded', 'payout.failed',
+  // Delivery reported by the courier.
+  'delivery.status_changed', 'delivery.completed_by_courier',
+  // Returns.
+  'return.requested', 'return.evidence_uploaded', 'return.cancelled',
+  // Support and the Order assistant.
+  'support_ticket.opened', 'support_ticket.message_sent', 'support_ticket.completed', 'support_ticket.reopened',
+  'support_ticket.auto_completed', 'support_ticket.returned_from_hold', 'contact.message_sent', 'assistant.handoff_sent',
+  // Housekeeping and notifications.
+  'assistant_chat.purged', 'delivery_photo.purged', 'customer_notification.sent', 'customer_notification.failed',
+] as const;
+
 export const actionCatalog = {
   CRMS: [
     ...recordActions,
-    'order.delivery_fee_quoted', 'order.confirmed', 'order.cancelled', 'order.marked_paid',
-    'order.placed', 'order.expired', 'order.email_sent', 'order.email_failed',
-    'order.preparing', 'order.dispatched', 'order.delivered', 'order.delivery_photo_attached',
-    'return.approved', 'return.declined', 'return.goods_received', 'return.refunded', 'return.replaced',
-    'ticket.opened', 'ticket.claimed', 'ticket.released', 'ticket.status_changed', 'ticket.priority_changed',
-    'walk_in_customer.created', 'walk_in_customer.updated', 'customer_profile.viewed',
-    'feedback.analysis_run', 'crms.signed_in', 'crms.access_denied',
+    ...new Set(Object.values(crmsActionsByModule).flat()),
+    ...crmsActionsWithoutModule,
   ],
   HRMS: [
     ...recordActions,
@@ -84,13 +174,15 @@ export const actionCatalog = {
   Authentication: authenticationActions,
   'File storage': ['file.uploaded', 'file.downloaded', 'file.deleted', 'file.shared'],
   Notifications: ['notification.sent', 'notification.failed'],
-  Ecommerce: ['customer.signed_up', 'customer.signed_in', 'customer.password_changed', 'customer.address_changed', 'order.placed', 'order.cancelled', 'order.stock_reserved', 'order.stock_released', 'order.packed', 'payment.completed', 'support_ticket.opened', 'feedback.request_sent'],
+  Ecommerce: ecommerceActions,
 } as const;
 export const sources = Object.keys(actionCatalog) as Array<keyof typeof actionCatalog>;
 
 // Portal Module names plus producer vocabulary; retain legacy names for earlier events.
 export const moduleCatalog: Partial<Record<keyof typeof actionCatalog, readonly string[]>> = {
-  CRMS: ['Dashboard', 'Customer Profiles', 'Campaigns', 'Conversations', 'Tickets', 'Orders', 'Payments', 'Fulfilment', 'Returns', 'Marketing', 'Feedback'],
+  CRMS: ['Dashboard', 'Customer Profiles', 'Campaigns', 'Conversations', 'Tickets', 'Orders', 'Payments', 'Fulfilment', 'Returns', 'Marketing', 'Feedback',
+    // Portal Module names CREOMS sends since 2026-12-01, plus the areas outside a Module.
+    ...Object.keys(crmsActionsByModule).filter(module => !['Customer Profiles', 'Orders', 'Payments', 'Fulfilment', 'Returns'].includes(module))],
   HRMS: ['Dashboard', 'Recruitment and Hiring', 'Employee Information', 'Payroll & ESS', 'Attendance Biometrics', 'User Management', 'Training', 'Performance'],
   POS: ['Dashboard', 'Sales Processing', 'Order Management', 'Product Management/Price Configuration', 'Sales Report Analytics', 'Location/Branch Management', 'Stock Management'],
   IMS: ['Dashboard', 'Resources & Suppliers', 'Orders & Procurement', 'Goods Receiving', 'Inventory', 'Production & Quality', 'Stock Transfer',

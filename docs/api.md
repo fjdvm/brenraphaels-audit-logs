@@ -97,21 +97,28 @@ Every accepted export first records an `audit_log.exported` Audit Event (Source 
 
 ## CREOMS vocabulary
 
-CRMS accepts these Staff Actions. Action and Module catalogs are validated independently; these pairings are the producer contract.
+CRMS accepts these Actions (`crmsActionsByModule` and `crmsActionsWithoutModule` in `src/audit-events/catalog.ts`). Since 2026-12-01 every action and event in CREOMS is recorded under its own name, sent with the Portal Module it belongs to. Action and Module catalogs are validated independently; these pairings are the producer contract.
 
 | Module | Actions |
 | --- | --- |
-| Orders | `order.delivery_fee_quoted`, `order.confirmed`, `order.cancelled`, `order.placed`, `order.expired`, `order.email_sent`, `order.email_failed` |
-| Payments | `order.marked_paid` |
-| Fulfilment | `order.preparing`, `order.dispatched`, `order.delivered`, `order.delivery_photo_attached` |
-| Returns | `return.approved`, `return.declined`, `return.goods_received`, `return.refunded`, `return.replaced` |
-| Tickets | `ticket.opened`, `ticket.claimed`, `ticket.released`, `ticket.status_changed`, `ticket.priority_changed` |
-| Customer Profiles | `walk_in_customer.created`, `walk_in_customer.updated`, `customer_profile.viewed` |
-| Feedback | `feedback.analysis_run` |
+| Overview | `ai_insight.run`, `ai_insight.dismissed`, `ai_advisor.asked`, `dashboard.pdf_exported`, `dashboard.ai_insights_pdf_exported`, `feedback.analysis_run` |
+| Customer Profiles | `walk_in_customer.created`, `walk_in_customer.updated`, `customer_profile.viewed`, `customer_note.created`, `customer_note.viewed`, `customer_task.created`, `customer_task.done`, `customer_task.reopened`, `customer_task.due_date_changed`, `customer_task.reassigned` |
+| Orders | `order.placed`, `order.expired`, `order.email_sent`, `order.email_failed`, `order.email_resent`, `order.delivery_fee_quoted`, `order.confirmed`, `order.rejected`, `order.cancelled`, `order.items_cancelled`, `order.cancellation_requested`, `order.cancel_request_approved`, `order.cancel_request_declined`, `order.packing_slip_downloaded`, `cod_flag.raised`, `cod_flag.ask_gcash`, `cod_amount.changed`, `storefront.sync_requested` |
+| Products & Stocks | `product_content.published`, `product_content.removed`, `product_price.changed`, `product_image.saved`, `product_stock.synced`, `product.removed` |
+| Payments | `order.marked_paid`, `refund.checked`, `refund.retried`, `refund.restarted`, `refund.sent_by_hand` |
+| Fulfilment | `order.preparing`, `order.dispatched`, `order.dispatch_updated`, `order.delivered`, `order.delivered_by_courier`, `order.delivery_photo_attached`, `order.delivery_photo_reconciled`, `order.cod_collected`, `order.cancelled_after_dispatch`, `order.cancellation_proof_reconciled`, `failed_delivery.recorded`, `failed_delivery.rebooked`, `failed_delivery.restocked`, `failed_delivery.written_off`, `delivery_photo.imported` |
+| Returns | `return.approved`, `return.declined`, `return.goods_received`, `return.refunded`, `return.replaced`, `return.decided`, `return.inspected`, `return.refund_approved`, `return.refund_started`, `return.refund_destination_viewed`, `return.refund_destination_changed`, `return.refund_proof_saved`, `return.refund_proof_reconciled`, `return.replacement_order_created`, `return.window_extended`, `refund_proof.read`, `refund_proof.corrected`, `refund_proof.flag_overridden`, `writeoff.requested`, `writeoff.approved` |
+| Customer Support | `ticket.opened`, `ticket.claimed`, `ticket.released`, `ticket.status_changed`, `ticket.priority_changed`, `ticket.category_changed`, `ticket.ai_priority_accepted`, `ticket.ai_category_accepted`, `ticket.replied`, `ticket.note_added`, `ticket.put_on_hold`, `ticket.taken_off_hold`, `ticket.escalated`, `ticket.reassigned`, `ticket.drafted_reply_requested`, `ticket.drafted_reply_sent`, `order_assistant.answer_marked_wrong` |
+| Management | `approval.requested`, `approval.claimed`, `approval.granted`, `approval.declined`, `approval_limit.changed`, `ai_suggestion.accepted`, `free_delivery_threshold.changed`, `payment_window.changed`, `payment_account.added`, `payment_account.edited`, `payment_account.deleted`, `payment_account.activated`, `payment_account.deactivated`, `payment_account.qr_set`, `payment_account.qr_removed`, `payment_method.enabled`, `payment_method.disabled`, `service_levels.changed`, `automatic_checks.changed`, `senior_pwd_discount.changed`, `pwd.id_read`, `pwd.photo_viewed`, `pwd.approved`, `pwd.declined`, `pwd.revoked` |
+| System | `system.error` |
+| No Module | `crms.signed_in`, `crms.signed_out`, `crms.access_denied`, `file.upload_started`, `file.uploaded`, `file.viewed` |
 | Marketing (legacy Campaigns) | `record.created`, `record.updated`, `record.deleted`, `record.viewed` |
-| No Module | `crms.signed_in`, `crms.access_denied` |
 
-The four `record.*` Actions remain accepted throughout CRMS. Existing Dashboard, Customer Profiles, Campaigns, Conversations and Tickets Module names remain valid alongside Orders, Payments, Fulfilment, Returns, Marketing and Feedback. Access events omit `module` or set it to null. Ticket Messages, navigation and Dashboard PDF exports introduce no Actions.
+The four `record.*` Actions remain accepted throughout CRMS. The earlier Module names Dashboard, Campaigns, Conversations, Tickets, Marketing and Feedback stay valid for events already written; new events use Overview, Customer Profiles, Orders, Products & Stocks, Payments, Fulfilment, Returns, Customer Support, Management and System. Access and file events omit `module` or set it to null.
+
+## Ecommerce vocabulary
+
+The storefront writes as Source Ecommerce, without Modules. It records what Customers do, what the payment provider and courier report through webhooks, and its own scheduled jobs; Staff actions taken in CREOMS are recorded once, by CRMS. Accepted Actions (`ecommerceActions`): `customer.address_changed`, `order.cancelled`, `order.packed`, `order.stock_reserved`, `order.stock_released`, `feedback.request_sent`, `customer.signed_up`, `customer.welcome_email_sent`, `customer.returned`, `customer.welcome_back_email_sent`, `customer.signed_in`, `customer.sign_in_failed`, `customer.signed_out`, `customer.password_changed`, `customer.password_reset_requested`, `customer.password_reset_completed`, `customer.email_verified`, `customer.verification_resent`, `customer.profile_completed`, `customer.profile_updated`, `customer.address_added`, `customer.address_updated`, `customer.address_removed`, `customer.default_address_set`, `customer.account_deleted`, `senior_pwd.id_uploaded`, `order.placed`, `order.expired`, `order.cancel_requested`, `order.cancel_request_withdrawn`, `order.received_confirmed`, `order.feedback_submitted`, `payment.invoice_created`, `payment.completed`, `payment.expired`, `refund.succeeded`, `refund.failed`, `payout.succeeded`, `payout.failed`, `delivery.status_changed`, `delivery.completed_by_courier`, `return.requested`, `return.evidence_uploaded`, `return.cancelled`, `support_ticket.opened`, `support_ticket.message_sent`, `support_ticket.completed`, `support_ticket.reopened`, `support_ticket.auto_completed`, `support_ticket.returned_from_hold`, `contact.message_sent`, `assistant.handoff_sent`, `assistant_chat.purged`, `delivery_photo.purged`, `customer_notification.sent`, `customer_notification.failed`.
 
 Before enabling CREOMS producers, deploy this catalog, then configure the gateway's `crms` Caller with an audit-logs key created with `write:CRMS` scope. Keep the plaintext key in the gateway's `CALLERS` secret only. The gateway's `auditScope` metadata should also be `write:CRMS`; authorization is enforced by the audit key itself.
 
