@@ -108,6 +108,7 @@ export const crmsActionsByModule = {
   'Customer Support': [
     'ticket.opened', 'ticket.claimed', 'ticket.released', 'ticket.status_changed', 'ticket.priority_changed',
     'ticket.category_changed', 'ticket.ai_priority_accepted', 'ticket.ai_category_accepted',
+    'ticket.ai_priority_changed', 'ticket.ai_category_changed',
     'ticket.replied', 'ticket.note_added', 'ticket.put_on_hold', 'ticket.taken_off_hold', 'ticket.escalated',
     'ticket.reassigned', 'ticket.drafted_reply_requested', 'ticket.drafted_reply_sent',
     'order_assistant.answer_marked_wrong',
