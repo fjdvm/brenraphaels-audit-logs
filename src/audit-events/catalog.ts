@@ -111,7 +111,7 @@ export const crmsActionsByModule = {
     'ticket.ai_priority_changed', 'ticket.ai_category_changed',
     'ticket.replied', 'ticket.note_added', 'ticket.put_on_hold', 'ticket.taken_off_hold', 'ticket.escalated',
     'ticket.reassigned', 'ticket.drafted_reply_requested', 'ticket.drafted_reply_sent',
-    'order_assistant.answer_marked_wrong',
+    'order_assistant.answer_marked_wrong', 'ticket.auto_reply_on', 'ticket.auto_reply_off', 'ticket.ai_auto_replied',
   ],
   Management: [
     'approval.requested', 'approval.claimed', 'approval.granted', 'approval.declined', 'approval_limit.changed',
@@ -119,6 +119,7 @@ export const crmsActionsByModule = {
     'payment_account.added', 'payment_account.edited', 'payment_account.deleted', 'payment_account.activated',
     'payment_account.deactivated', 'payment_account.qr_set', 'payment_account.qr_removed',
     'payment_method.enabled', 'payment_method.disabled', 'service_levels.changed', 'automatic_checks.changed',
+    'working_hours.changed', 'holidays.changed', 'holidays.refreshed',
     'senior_pwd_discount.changed', 'pwd.id_read', 'pwd.photo_viewed', 'pwd.approved', 'pwd.declined', 'pwd.revoked',
   ],
   System: ['system.error'],
