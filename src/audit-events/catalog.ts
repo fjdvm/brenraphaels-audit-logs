@@ -14,6 +14,8 @@ const hrmsTrainingActions = [
   'training.feedback_recorded', 'training.reminder_sent', 'training.notice_retried',
   'training_material.uploaded', 'training_material.deleted',
 ] as const;
+const hrmsOfferActions = ['offer.document_deadline_extended', 'offer.forfeited', 'offer.document_replacement_requested', 'offer.document_replacement_cancelled', 'offer.document_resubmitted'] as const;
+const hrmsEmployeeActions = ['employee.document_replaced'] as const;
 const hrmsPerformanceActions = [
   'kpi.activated', 'kpi.deactivated', 'weight_set.created', 'weight_set.updated',
   'performance_period.opened', 'non_working_date.added', 'non_working_date.updated',
@@ -171,6 +173,8 @@ export const actionCatalog = {
     'job_template.created', 'job_template.updated', 'job_template.deleted',
     ...hrmsTrainingActions,
     ...hrmsPerformanceActions,
+    ...hrmsOfferActions,
+    ...hrmsEmployeeActions,
   ],
   POS: recordActions, IMS: imsActions,
   Authentication: authenticationActions,

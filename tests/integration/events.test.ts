@@ -632,7 +632,11 @@ const hrmsPerformanceActions = [
   'attendance_day.marked_absent', 'attendance.no_attendance_confirmed', 'rating.saved',
   'development_need.flagged',
 ];
+const hrmsOfferActions = ['offer.document_deadline_extended', 'offer.forfeited', 'offer.document_replacement_requested', 'offer.document_replacement_cancelled', 'offer.document_resubmitted'];
+const hrmsEmployeeActions = ['employee.document_replaced'];
 const hrmsModuleActions = [
+  ...hrmsOfferActions.map(action => ({ module: 'Recruitment and Hiring', action })),
+  ...hrmsEmployeeActions.map(action => ({ module: 'Employee Information', action })),
   ...hrmsTrainingActions.map(action => ({ module: 'Training', action })),
   ...hrmsPerformanceActions.map(action => ({ module: 'Performance', action })),
 ];
@@ -669,10 +673,10 @@ test('HRMS lists Training and Performance Modules and Actions and keeps its exis
   const hrms = values.body.sources.find((item: { source: string }) => item.source === 'HRMS');
   expect(hrms.modules).toEqual(expect.arrayContaining(['Training', 'Performance']));
   expect(hrms.actions).toEqual(expect.arrayContaining([
-    ...hrmsTrainingActions, ...hrmsPerformanceActions, ...hrmsJobActions,
+    ...hrmsTrainingActions, ...hrmsPerformanceActions, ...hrmsJobActions, ...hrmsOfferActions, ...hrmsEmployeeActions,
     'record.created', 'record.updated', 'record.deleted', 'record.viewed',
   ]));
-  expect(hrms.actions).toHaveLength(4 + hrmsJobActions.length + 26);
+  expect(hrms.actions).toHaveLength(4 + hrmsJobActions.length + 26 + hrmsOfferActions.length + hrmsEmployeeActions.length);
 });
 
 test.each(['training.created', 'rating.saved'])('metadata limits apply to the new HRMS Action %s', async action => {
