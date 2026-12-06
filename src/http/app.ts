@@ -13,6 +13,7 @@ import { registerAdministratorList, requireAdministrator } from '../audit-events
 import { registerExport } from '../audit-events/export.ts';
 import { registerDocs } from './docs.ts';
 import { registerMcp } from '../mcp/http.ts';
+import { leavingMetadataForbidden } from '../audit-events/leaving-metadata.ts';
 function validText(value: string): boolean { return !/[\u0000\uD800-\uDFFF]/u.test(value); }
 const text = z.string().min(1).refine(validText, 'Invalid text');
 const identity = z.object({ type: text, id: text, display_name: text }).strict();
@@ -40,7 +41,7 @@ const input = z.object({
   idempotency_key: text.optional(),
   metadata: metadata.optional(), module: text.nullish(),
   ip_address: z.union([z.ipv4(), z.ipv6()]).nullish(), user_agent: text.nullish(), request_id: text.nullish(),
-}).strict().refine(event => (actionCatalog[event.source] as readonly string[]).includes(event.action), { message: 'Unknown Action for Source', path: ['action'] }).refine(event => event.module == null || ['CRMS', 'HRMS', 'POS', 'IMS'].includes(event.source), { message: 'Module is only allowed for CRMS, HRMS, POS and IMS', path: ['module'] }).refine(event => event.source !== 'CRMS' || event.module == null || moduleCatalog.CRMS!.includes(event.module), { message: 'Unknown Module for CRMS', path: ['module'] });
+}).strict().refine(event => (actionCatalog[event.source] as readonly string[]).includes(event.action), { message: 'Unknown Action for Source', path: ['action'] }).refine(event => !(event.source === 'HRMS' && leavingMetadataForbidden(event.action, event.metadata)), { message: 'Leaving Actions allow only counts, ids and flags: no reason, name, file name, remark or pay', path: ['metadata'] }).refine(event => event.module == null || ['CRMS', 'HRMS', 'POS', 'IMS'].includes(event.source), { message: 'Module is only allowed for CRMS, HRMS, POS and IMS', path: ['module'] }).refine(event => event.source !== 'CRMS' || event.module == null || moduleCatalog.CRMS!.includes(event.module), { message: 'Unknown Module for CRMS', path: ['module'] });
 
 export function createApp(pool: Pool, options: { rateLimitPerSecond?: number; exportMaxRows?: number } = {}) {
   const rateLimit = options.rateLimitPerSecond ?? Number(process.env.RATE_LIMIT_PER_SECOND ?? 100);

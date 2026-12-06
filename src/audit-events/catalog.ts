@@ -15,7 +15,14 @@ const hrmsTrainingActions = [
   'training_material.uploaded', 'training_material.deleted',
 ] as const;
 const hrmsOfferActions = ['offer.document_deadline_extended', 'offer.forfeited', 'offer.document_replacement_requested', 'offer.document_replacement_cancelled', 'offer.document_resubmitted'] as const;
-const hrmsEmployeeActions = ['employee.document_replaced', 'employee.start_date_changed'] as const;
+export const hrmsLeavingActions = [
+  'resignation.recorded', 'resignation.edited', 'resignation.cancelled',
+  'access_cutoff.requested', 'access_cutoff.withdrawn', 'access_cutoff.confirmed',
+  'certificate_of_employment.issued', 'certificate_of_employment.resent',
+  'previous_employee_flag.raised', 'previous_employee_flag.confirmed', 'previous_employee_flag.dismissed', 'previous_employee_flag.linked_manually',
+  'rehire_record.created',
+] as const;
+const hrmsEmployeeActions = ['employee.document_replaced', 'employee.start_date_changed', ...hrmsLeavingActions] as const;
 const hrmsPerformanceActions = [
   'kpi.activated', 'kpi.deactivated', 'weight_set.created', 'weight_set.updated',
   'performance_period.opened', 'non_working_date.added', 'non_working_date.updated',
