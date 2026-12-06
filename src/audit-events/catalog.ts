@@ -101,7 +101,7 @@ export const crmsActionsByModule = {
     'return.approved', 'return.declined', 'return.goods_received', 'return.refunded', 'return.replaced',
     'return.decided', 'return.inspected', 'return.refund_approved', 'return.refund_started',
     'return.refund_destination_viewed', 'return.refund_destination_changed', 'return.refund_proof_saved',
-    'return.refund_proof_reconciled', 'return.replacement_order_created', 'return.window_extended',
+    'return.refund_proof_reconciled', 'return.replacement_order_created', 'return.window_extended', 'return.lot_code_changed',
     'refund_proof.read', 'refund_proof.corrected', 'refund_proof.flag_overridden',
     'writeoff.requested', 'writeoff.approved',
   ],
