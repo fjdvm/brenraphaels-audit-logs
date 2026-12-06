@@ -6,6 +6,7 @@ export const authenticationActions = [
   'account_request.declined',
   'system.handoff_authorized', 'system.handoff_exchanged', 'system.handoff_denied',
   'payment_settings.changed',
+  'user.access_cutoff_requested', 'user.access_cutoff_withdrawn',
 ] as const;
 
 const hrmsTrainingActions = [
