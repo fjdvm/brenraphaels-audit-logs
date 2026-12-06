@@ -633,8 +633,10 @@ const hrmsPerformanceActions = [
   'development_need.flagged',
 ];
 const hrmsOfferActions = ['offer.document_deadline_extended', 'offer.forfeited', 'offer.document_replacement_requested', 'offer.document_replacement_cancelled', 'offer.document_resubmitted'];
+const hrmsEmployeeActions = ['employee.document_replaced'];
 const hrmsModuleActions = [
   ...hrmsOfferActions.map(action => ({ module: 'Recruitment and Hiring', action })),
+  ...hrmsEmployeeActions.map(action => ({ module: 'Employee Information', action })),
   ...hrmsTrainingActions.map(action => ({ module: 'Training', action })),
   ...hrmsPerformanceActions.map(action => ({ module: 'Performance', action })),
 ];
