@@ -633,7 +633,14 @@ const hrmsPerformanceActions = [
   'development_need.flagged',
 ];
 const hrmsOfferActions = ['offer.document_deadline_extended', 'offer.forfeited', 'offer.document_replacement_requested', 'offer.document_replacement_cancelled', 'offer.document_resubmitted'];
-const hrmsEmployeeActions = ['employee.document_replaced', 'employee.start_date_changed'];
+const hrmsLeavingActions = [
+  'resignation.recorded', 'resignation.edited', 'resignation.cancelled',
+  'access_cutoff.requested', 'access_cutoff.withdrawn', 'access_cutoff.confirmed',
+  'certificate_of_employment.issued', 'certificate_of_employment.resent',
+  'previous_employee_flag.raised', 'previous_employee_flag.confirmed', 'previous_employee_flag.dismissed', 'previous_employee_flag.linked_manually',
+  'rehire_record.created',
+];
+const hrmsEmployeeActions = ['employee.document_replaced', 'employee.start_date_changed', ...hrmsLeavingActions];
 const hrmsModuleActions = [
   ...hrmsOfferActions.map(action => ({ module: 'Recruitment and Hiring', action })),
   ...hrmsEmployeeActions.map(action => ({ module: 'Employee Information', action })),
@@ -689,6 +696,19 @@ test.each(['training.created', 'rating.saved'])('metadata limits apply to the ne
     expect((await post({ [name]: 'hidden' })).status, name).toBe(400);
     expect((await post({ nested: [{ [name]: 'hidden' }] })).status, name).toBe(400);
   }
+});
+
+test.each(hrmsLeavingActions)('leaving Action %s accepts counts, ids and flags and rejects a reason, name, file name, remark or pay', async action => {
+  const key = await createKey(owner, 'write:HRMS');
+  const base = { ...event, source: 'HRMS', module: 'Employee Information', action };
+  const post = (metadata: unknown) => request(app).post('/events').auth(key, { type: 'bearer' }).send({ ...base, metadata });
+  expect((await post({ employee_id: '12', resignation_id: '3', days_before_last_day: 14, proof_attached: true })).status).toBe(201);
+  for (const name of ['reason', 'resignation_reason', 'employee_name', 'file_name', 'remark', 'pay', 'final_pay']) {
+    expect((await post({ [name]: 'hidden' })).status, name).toBe(400);
+    expect((await post({ nested: [{ [name]: 'hidden' }] })).status, name).toBe(400);
+  }
+  const batch = { events: [{ ...base, metadata: { reason: 'Better opportunity' } }] };
+  expect((await request(app).post('/events/batch').auth(key, { type: 'bearer' }).send(batch)).status).toBe(400);
 });
 
 test('Ecommerce accepts every storefront Action and publishes it', async () => {

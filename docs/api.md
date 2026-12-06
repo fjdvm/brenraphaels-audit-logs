@@ -134,6 +134,30 @@ And these for Performance (Module `Performance`): `kpi.activated`, `kpi.deactiva
 
 These 26 Actions are accepted only for Source HRMS; every other Source rejects them with 400. `Training` and `Performance` are listed under HRMS Modules in `GET /events/valid-values`, and the Action catalog there includes the new Actions. The existing `record.*`, `job_posting.*` and `job_template.*` Actions remain accepted. The metadata limits above (4096 bytes, no `password`, `token`, `secret`, `authorization`, `card` or `cvv` keys) apply unchanged.
 
+### Employee Information: leaving and returning
+
+Module `Employee Information`, Source HRMS only. Each Action is one fact, sent once, by the Staff member who did it (or by the nightly job as System).
+
+| Action | Meaning |
+| --- | --- |
+| `employee.document_replaced` | A file on an Employee's record was replaced. |
+| `employee.start_date_changed` | An Onboarding Employee's start date was changed. |
+| `resignation.recorded` | HR recorded a resignation for a Probationary or Regular Employee. |
+| `resignation.edited` | A recorded resignation was edited (for example its last working day). |
+| `resignation.cancelled` | A resignation was cancelled before its last working day cut-off. |
+| `access_cutoff.requested` | Portal access cut-off was requested for the last working day. |
+| `access_cutoff.withdrawn` | A requested access cut-off was withdrawn. |
+| `access_cutoff.confirmed` | The Portal confirmed access was cut off. |
+| `certificate_of_employment.issued` | A certificate of employment was issued. |
+| `certificate_of_employment.resent` | An issued certificate of employment was sent again. |
+| `previous_employee_flag.raised` | A new hire was flagged as possibly a previous employee. |
+| `previous_employee_flag.confirmed` | HR confirmed the flag; the records are linked. |
+| `previous_employee_flag.dismissed` | HR dismissed the flag. |
+| `previous_employee_flag.linked_manually` | HR linked a returning person's records by hand. |
+| `rehire_record.created` | A rehire record was created for a returning Employee. |
+
+The thirteen leaving and returning Actions (everything above except the first two) allow counts, ids, flags and the Staff member only. A `metadata` key (at any depth) containing `reason`, `name`, `file`, `remark`, `note`, `comment`, `message`, `pay`, `salary`, `wage`, `email`, `phone` or `address` (any case) returns 400, so a reason, a name, a file name, a remark or pay can never be stored. The HRMS repository keeps a matching copy of this list, checked by its own catalog test.
+
 HRMS producers: `description` is stored verbatim and shown to Administrators, so never put Staff-typed free text in it. Metadata should hold ids and counts, not Staff-typed free text. One event is written per Staff action. See [the Training and Performance decision](adr/0005-hrms-training-and-performance-actions.md).
 
 Deploy this catalog before enabling the HRMS producer changes. No database migration is needed. HRMS producers should identify Staff Actors using their Portal user id with type `user` so My logs can match them; the service continues to treat Actor ids as opaque values. See [the identity and Action decision](adr/0004-hrms-audit-identity-and-actions.md).
