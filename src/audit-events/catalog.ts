@@ -23,7 +23,9 @@ export const hrmsLeavingActions = [
   'previous_employee_flag.raised', 'previous_employee_flag.confirmed', 'previous_employee_flag.dismissed', 'previous_employee_flag.linked_manually',
   'rehire_record.created',
 ] as const;
-const hrmsEmployeeActions = ['employee.document_replaced', 'employee.start_date_changed', ...hrmsLeavingActions] as const;
+// Bulk Onboarding actions (fjdvm/hrms#625). Counts and the Staff member only: see bulk-account-metadata.ts.
+export const hrmsBulkAccountActions = ['account_request.bulk_requested', 'account_request.bulk_no_account_needed'] as const;
+const hrmsEmployeeActions = ['employee.document_replaced', 'employee.start_date_changed', ...hrmsLeavingActions, ...hrmsBulkAccountActions] as const;
 const hrmsPerformanceActions = [
   'kpi.activated', 'kpi.deactivated', 'weight_set.created', 'weight_set.updated',
   'performance_period.opened', 'non_working_date.added', 'non_working_date.updated',

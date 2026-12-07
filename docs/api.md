@@ -155,8 +155,10 @@ Module `Employee Information`, Source HRMS only. Each Action is one fact, sent o
 | `previous_employee_flag.dismissed` | HR dismissed the flag. |
 | `previous_employee_flag.linked_manually` | HR linked a returning person's records by hand. |
 | `rehire_record.created` | A rehire record was created for a returning Employee. |
+| `account_request.bulk_requested` | HR sent Account requests for several new hires at once. Metadata: `requested_count` and `not_sent_count` only. |
+| `account_request.bulk_no_account_needed` | HR marked several new hires "No account needed" at once. Metadata: `count` only. |
 
-The thirteen leaving and returning Actions (everything above except the first two) allow counts, ids, flags and the Staff member only. A `metadata` key (at any depth) containing `reason`, `name`, `file`, `remark`, `note`, `comment`, `message`, `pay`, `salary`, `wage`, `email`, `phone` or `address` (any case) returns 400, so a reason, a name, a file name, a remark or pay can never be stored. The HRMS repository keeps a matching copy of this list, checked by its own catalog test.
+The thirteen leaving and returning Actions (everything above except the first two) allow counts, ids, flags and the Staff member only. A `metadata` key (at any depth) containing `reason`, `name`, `file`, `remark`, `note`, `comment`, `message`, `pay`, `salary`, `wage`, `email`, `phone` or `address` (any case) returns 400, so a reason, a name, a file name, a remark or pay can never be stored. The two bulk Account request Actions are stricter still: an allow-list. Their `metadata` may hold only `requested_count` and `not_sent_count` (`account_request.bulk_requested`) or `count` (`account_request.bulk_no_account_needed`), each a non-negative whole number; any other key, such as a name, an email, a position or note text, returns 400. The Staff member is the Actor. The HRMS repository keeps a matching copy of this list, checked by its own catalog test.
 
 HRMS producers: `description` is stored verbatim and shown to Administrators, so never put Staff-typed free text in it. Metadata should hold ids and counts, not Staff-typed free text. One event is written per Staff action. See [the Training and Performance decision](adr/0005-hrms-training-and-performance-actions.md).
 
