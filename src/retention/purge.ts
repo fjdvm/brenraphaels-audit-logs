@@ -1,7 +1,7 @@
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { and, desc, eq, inArray, not, sql } from 'drizzle-orm';
 import { randomUUID } from 'node:crypto';
-import { events } from '../db/schema.ts';
+import { archives, events } from '../db/schema.ts';
 import { listFields } from '../audit-events/admin-events.ts';
 
 type Db = ReturnType<typeof drizzle>;
@@ -86,4 +86,14 @@ export async function purge(db: Db, request: PurgeRequest): Promise<number> {
     description: `${request.actor.display_name} deleted ${deleted} audit events older than ${request.before}${request.archiveId ? ' after saving them as JSON' : ''}.`,
   });
   return deleted;
+}
+
+/**
+ * The latest completed Archive that holds everything a deletion with this `before` removes, or null.
+ * Automatic deletion waits for one (ADR-0007) and then deletes only what it holds.
+ */
+export async function coveringArchive(db: Db, before: string): Promise<{ id: string; recorded_through: string } | null> {
+  const [archive] = await db.select({ id: archives.id, recorded_through: sql<string>`${archives.recorded_through}::text` }).from(archives)
+    .where(sql`${archives.before} >= ${before}::timestamptz`).orderBy(desc(archives.completed_at)).limit(1);
+  return archive ?? null;
 }

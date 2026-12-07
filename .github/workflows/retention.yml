@@ -1,6 +1,7 @@
 name: Audit log retention
 
-# Automatic retention (ADR-0006): once a day, send the 7-day or 3-day Deletion notice, or delete the ended cycle.
+# Automatic retention (ADR-0006, ADR-0007): once a day, send the 7-day or 3-day Deletion notice, delete the ended
+# cycle once someone has downloaded it, or remind that it is waiting for a download.
 # Each run does at most one step and repeats are harmless, so a re-run or manual dispatch is safe.
 on:
   schedule:
@@ -23,6 +24,8 @@ jobs:
       NOTIFICATIONS_URL: ${{ secrets.NOTIFICATIONS_URL }}
       NOTIFICATIONS_API_KEY: ${{ secrets.NOTIFICATIONS_API_KEY }}
       RETENTION_NOTICE_RECIPIENTS: ${{ vars.RETENTION_NOTICE_RECIPIENTS }}
+      RETENTION_RECIPIENTS_URL: ${{ vars.RETENTION_RECIPIENTS_URL }}
+      RETENTION_RECIPIENTS_SECRET: ${{ secrets.RETENTION_RECIPIENTS_SECRET }}
       RETENTION_SETTINGS_URL: ${{ vars.RETENTION_SETTINGS_URL }}
     steps:
       - name: Skip until retention is configured

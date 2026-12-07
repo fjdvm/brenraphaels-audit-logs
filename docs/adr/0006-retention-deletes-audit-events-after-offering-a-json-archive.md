@@ -1,6 +1,6 @@
 # Audit Events are deleted by retention, after a JSON Archive is offered
 
-Supersedes in part ADR-0002 ("never edited or removed once recorded"). Tracked by #92.
+Supersedes in part ADR-0002 ("never edited or removed once recorded"). Tracked by #92. Amended by ADR-0007: automatic deletion also waits for a downloaded Archive, and the recipients come from the portal.
 
 The business wants the audit log kept short-lived, with the long-term copy held as downloaded JSON Archives rather than in the database. So Audit Events can now be deleted in two ways, and in both the people responsible are offered a JSON copy first:
 

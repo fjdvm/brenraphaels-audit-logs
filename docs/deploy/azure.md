@@ -15,7 +15,9 @@ Every push to `main` runs `.github/workflows/container.yml`: typecheck, tests, b
 | `DATABASE_URL_ANONYMIZE` | secret | Neon `audit_anonymize` connection |
 | `DATABASE_URL_RETENTION` | secret | Neon `audit_retention` connection: manual deletion on the API, and the daily retention workflow (ADR-0006) |
 | `NOTIFICATIONS_URL`, `NOTIFICATIONS_API_KEY` | secret | Notifications service (or gateway) for Deletion notice emails; retention workflow only |
-| `RETENTION_NOTICE_RECIPIENTS` | variable | Comma-separated Admin, CEO and VP email addresses |
+| `RETENTION_RECIPIENTS_URL` | variable | Portal endpoint listing the active Admin, CEO and VP Users (`https://<portal>/api/integrations/retention-recipients`), ADR-0007 |
+| `RETENTION_RECIPIENTS_SECRET` | secret | Shared secret for that endpoint; the portal holds the same value |
+| `RETENTION_NOTICE_RECIPIENTS` | variable | Fallback when `RETENTION_RECIPIENTS_URL` is unset: comma-separated Admin, CEO and VP email addresses |
 | `RETENTION_SETTINGS_URL` | variable | Portal settings page that the email's Download audit logs button opens |
 | `RATE_LIMIT_PER_SECOND` | variable | per-key requests per second per instance (default 100) |
 
