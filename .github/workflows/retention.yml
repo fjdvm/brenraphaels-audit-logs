@@ -1,0 +1,47 @@
+name: Audit log retention
+
+# Automatic retention (ADR-0006): once a day, send the 7-day or 3-day Deletion notice, or delete the ended cycle.
+# Each run does at most one step and repeats are harmless, so a re-run or manual dispatch is safe.
+on:
+  schedule:
+    - cron: '15 16 * * *' # 00:15 Philippine time
+  workflow_dispatch:
+
+concurrency:
+  group: audit-log-retention
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  retention:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      DATABASE_URL_RETENTION: ${{ secrets.DATABASE_URL_RETENTION }}
+      NOTIFICATIONS_URL: ${{ secrets.NOTIFICATIONS_URL }}
+      NOTIFICATIONS_API_KEY: ${{ secrets.NOTIFICATIONS_API_KEY }}
+      RETENTION_NOTICE_RECIPIENTS: ${{ vars.RETENTION_NOTICE_RECIPIENTS }}
+      RETENTION_SETTINGS_URL: ${{ vars.RETENTION_SETTINGS_URL }}
+    steps:
+      - name: Skip until retention is configured
+        id: configured
+        run: |
+          if [ -z "$DATABASE_URL_RETENTION" ]; then
+            echo "::notice::DATABASE_URL_RETENTION is not set; automatic retention is off (docs/deploy/azure.md)."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v4
+        if: steps.configured.outputs.ready == 'true'
+      - uses: actions/setup-node@v4
+        if: steps.configured.outputs.ready == 'true'
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+        if: steps.configured.outputs.ready == 'true'
+      - run: npm run retention
+        if: steps.configured.outputs.ready == 'true'

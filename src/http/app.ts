@@ -11,6 +11,7 @@ import { actionCatalog, moduleCatalog, sources } from '../audit-events/catalog.t
 import { registerCustomerActivity } from '../audit-events/customer-events.ts';
 import { registerAdministratorList, requireAdministrator } from '../audit-events/admin-events.ts';
 import { registerExport } from '../audit-events/export.ts';
+import { registerRetention } from '../retention/routes.ts';
 import { registerDocs } from './docs.ts';
 import { registerMcp } from '../mcp/http.ts';
 import { leavingMetadataForbidden } from '../audit-events/leaving-metadata.ts';
@@ -46,7 +47,7 @@ const input = z.object({
   ip_address: z.union([z.ipv4(), z.ipv6()]).nullish(), user_agent: text.nullish(), request_id: text.nullish(),
 }).strict().refine(event => (actionCatalog[event.source] as readonly string[]).includes(event.action), { message: 'Unknown Action for Source', path: ['action'] }).refine(event => !(event.source === 'HRMS' && leavingMetadataForbidden(event.action, event.metadata)), { message: 'Leaving Actions allow only counts, ids and flags: no reason, name, file name, remark or pay', path: ['metadata'] }).refine(event => !(event.source === 'HRMS' && bulkAccountMetadataForbidden(event.action, event.metadata)), { message: 'Bulk Account request Actions allow only counts: requested_count and not_sent_count, or count', path: ['metadata'] }).refine(event => !(event.source === 'HRMS' && retentionMetadataForbidden(event.action, event.metadata)), { message: 'Retention Actions allow only ids, counts and flags: no reason, name, file name or remark', path: ['metadata'] }).refine(event => !(event.source === 'HRMS' && attendanceMetadataForbidden(event.action, event.metadata)), { message: 'Attendance Actions allow only counts, a period and a format: no file name, person name, punch, Biometric ID or pay', path: ['metadata'] }).refine(event => event.module == null || ['CRMS', 'HRMS', 'POS', 'IMS'].includes(event.source), { message: 'Module is only allowed for CRMS, HRMS, POS and IMS', path: ['module'] }).refine(event => event.source !== 'CRMS' || event.module == null || moduleCatalog.CRMS!.includes(event.module), { message: 'Unknown Module for CRMS', path: ['module'] });
 
-export function createApp(pool: Pool, options: { rateLimitPerSecond?: number; exportMaxRows?: number } = {}) {
+export function createApp(pool: Pool, options: { rateLimitPerSecond?: number; exportMaxRows?: number; retentionPool?: Pool } = {}) {
   const rateLimit = options.rateLimitPerSecond ?? Number(process.env.RATE_LIMIT_PER_SECOND ?? 100);
   if (!Number.isSafeInteger(rateLimit) || rateLimit < 1) throw new Error('RATE_LIMIT_PER_SECOND must be a positive integer');
   const windows = new Map<string, { startedAt: number; requests: number }>();
@@ -59,7 +60,7 @@ export function createApp(pool: Pool, options: { rateLimitPerSecond?: number; ex
   app.get('/health', (_req, res) => { res.json({ status: 'ok' }); });
   registerDocs(app);
   registerMcp(app, db);
-  app.use('/events', async (req, res, next) => {
+  app.use(['/events', '/retention'], async (req, res, next) => {
     const token = /^Bearer (\S+)$/i.exec(req.headers.authorization ?? '')?.[1];
     if (!token) { res.status(401).json({ error: 'API key required' }); return; }
     const [key] = await db.select().from(keys).where(and(eq(keys.hash, hashKey(token)), isNull(keys.revoked_at)));
@@ -124,6 +125,7 @@ export function createApp(pool: Pool, options: { rateLimitPerSecond?: number; ex
   registerAdministratorList(app, pool);
   registerExport(app, pool, { maxRows: options.exportMaxRows });
   registerCustomerActivity(app, pool);
+  registerRetention(app, pool, options.retentionPool);
   app.get('/events/:id', requireAdministrator, async (req, res) => {
     const id = z.uuid().safeParse(req.params.id);
     if (!id.success) { res.status(400).json({ error: 'Invalid event id' }); return; }

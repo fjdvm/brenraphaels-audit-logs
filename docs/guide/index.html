@@ -73,7 +73,7 @@
 </div>
 <script>
 /* Mirrors docs/api-contract.md, the reference. Update both together. */
-const ROLES = { write:['write:<Source>','b-write'], admin:['read:admin','b-admin'], customer:['read:customer','b-customer'], none:['no key','b-none'] };
+const ROLES = { write:['write:<Source>','b-write'], admin:['read:admin','b-admin'], customer:['read:customer','b-customer'], manage:['manage:retention','b-admin'], none:['no key','b-none'] };
 const identity = '{"type": "customer", "id": "cust-42", "display_name": "Maria Santos"}';
 const SECTIONS = [
 { id:'basics', title:'Start here', role:'none', intro:
@@ -208,6 +208,23 @@ codex mcp add audit-logs --url $BASE_URL/mcp --bearer-token-env-var AUDIT_LOGS_K
 { "events": [ { "id": "6f0c9a52-…", "source": "Ecommerce", "action": "order.placed", "outcome": "success",
                 "customer_description": "You placed order #1001.", "occurred_at": "2026-01-01T12:00:00.000000Z" } ],
   "next_cursor": null }` },
+{ id:'retention-archive', title:'Save logs before deleting', method:'GET', path:'/retention/archive', role:'admin', intro:'For the portal’s Delete logs settings and the Deletion notice link (ADR-0006). First call <code>GET /retention/preview?older_than_months=1|3|6</code> (or <code>?before=</code>) to resolve the dropdown to an exact <code>before</code> and count what would go; <code>GET /retention</code> gives the next automatic deletion for the settings page. This route streams exactly those events as JSON and records an Archive only when the last byte is written. A <code>manage:retention</code> key works too.',
+  tables:[{ title:'Query parameters', head:['Parameter','Required','Meaning'], rows:[
+    ['<code>before</code>','yes','From the preview; ISO 8601, not in the future'],
+    ['<code>requested_by_id</code> <code>requested_by_name</code>','yes','The portal User saving the file; recorded on an <code>audit_log.exported</code> event']]}],
+  responses:[['200','<code>{"archive":{"id","before","recorded_through","event_count"},"events":[…]}</code> with an <code>X-Archive-Id</code> header'],['400','Missing or invalid parameters']],
+  example:`curl -G "$BASE_URL/retention/archive" -H "Authorization: Bearer $ADMIN_KEY" -D headers.txt -o audit-logs.json \
+  --data-urlencode "before=2026-09-07T16:00:00.000Z" --data-urlencode "requested_by_id=user-7" --data-urlencode "requested_by_name=Alice Admin"` },
+{ id:'retention-purge', title:'Delete logs', method:'POST', path:'/retention/purge', role:'manage', intro:'Deletes Audit Events older than <code>before</code> that the Archive holds; anything recorded after the Archive was cut survives, and <code>audit_log.purged</code> records are never deleted. Records one <code>audit_log.purged</code> event with counts. Only a <code>manage:retention</code> key; <code>read:admin</code> gets 403.',
+  tables:[{ title:'Body', head:['Field','Required','Meaning'], rows:[
+    ['<code>before</code>','yes','The same value the Archive used'],
+    ['<code>archive_id</code>','yes','The <code>X-Archive-Id</code> of a completed Archive whose <code>before</code> is not earlier'],
+    ['<code>older_than_months</code>','no','1, 3 or 6, kept on the record'],
+    ['<code>requested_by_id</code> <code>requested_by_name</code>','yes','The Administrator deleting']]}],
+  responses:[['200','<code>{"deleted_count":1234,"before":"…","archive_id":"…"}</code>'],['409','No completed Archive, or it does not cover <code>before</code>'],['503','No <code>DATABASE_URL_RETENTION</code> on this deployment']],
+  example:`curl "$BASE_URL/retention/purge" -H "Authorization: Bearer $MANAGE_KEY" -H "Content-Type: application/json" \
+  -d '{"before":"2026-09-07T16:00:00.000Z","archive_id":"<X-Archive-Id>","older_than_months":3,"requested_by_id":"user-7","requested_by_name":"Alice Admin"}'` },
+{ id:'retention-auto', title:'Automatic deletion', role:'none', intro:'Not an HTTP endpoint. A daily job (<code>npm run retention</code>, 00:15 Philippine time) works on quarterly Retention cycles: it emails the Admin, CEO and VP 7 days and 3 days before deletion, with a <strong>Download audit logs</strong> button to the portal settings page, then deletes the cycle one week after it ends. It never deletes without a notice at least 3 days earlier.' },
 { id:'erasure', title:'Customer erasure', role:'none', intro:'Not an HTTP endpoint. An operator runs <code>npm run anonymize-customer -- &lt;customer id&gt;</code> with the <code>audit_anonymize</code> connection. It replaces the Customer’s display names with “Deleted customer” and clears their IP address and user agent where they were the Actor. The events stay.' }
 ];
 

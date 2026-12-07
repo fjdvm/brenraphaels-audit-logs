@@ -5,3 +5,5 @@ The API offers no update or delete, and the application's database role holds on
 A hash chain was deferred: v1 relies on database permissions alone, and the schema leaves room to add a `prev_hash` column later. Anonymization would have to be reconciled with any future hash chain, because it rewrites rows the chain covers.
 
 Events are kept for 2 years (a config value); no automatic deletion exists yet.
+
+_Superseded in part by ADR-0006: Audit Events are now deleted by retention (quarterly cycles, plus manual deletion), always after a JSON Archive is offered, under their own `audit_retention` role._

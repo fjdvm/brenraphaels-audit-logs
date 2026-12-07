@@ -7,7 +7,7 @@ The company's single, append-only record of who did what, where, and when across
 ### Events
 
 **Audit Event**:
-One immutable record that an Actor did an Action, written by a Source at the moment it happened. Never edited or removed once recorded.
+One immutable record that an Actor did an Action, written by a Source at the moment it happened. Never edited; removed only by retention, after a JSON Archive is offered (ADR-0006).
 _Avoid_: Log entry, log line, record, activity
 
 **Source**:
@@ -45,6 +45,20 @@ _Avoid_: Message, Summary
 **Customer description**:
 The optional plain-language sentence a Source writes for the Subject Customer. An Audit Event is visible to a Customer only if it has one; without it, it is Administrator-only.
 _Avoid_: Public message, Customer-visible flag
+
+### Retention
+
+**Retention cycle**:
+A calendar quarter in Philippine time. Its Audit Events are deleted automatically 7 days after it ends.
+_Avoid_: Retention period, Window
+
+**Archive**:
+A completed JSON download of exactly the Audit Events a deletion would remove. Manual deletion needs one first.
+_Avoid_: Backup, Export (the general Administrator download)
+
+**Deletion notice**:
+The email to the Admin, CEO and VP, sent 7 days and 3 days before a Retention cycle is deleted, linking to the portal settings page to download it.
+_Avoid_: Reminder, Alert
 
 ### Readers
 

@@ -5,7 +5,7 @@ import type { Pool } from 'pg';
 import { keys } from '../db/schema.ts';
 import { sources } from '../audit-events/catalog.ts';
 export function validScope(scope: string) {
-  return scope === 'read:admin' || scope === 'read:customer' || sources.some(source => scope === `write:${source}`);
+  return scope === 'read:admin' || scope === 'read:customer' || scope === 'manage:retention' || sources.some(source => scope === `write:${source}`);
 }
 export function hashKey(key: string) { return createHash('sha256').update(key).digest('hex'); }
 async function insertKey(db: Pick<ReturnType<typeof drizzle>, 'insert'>, scope: string) {

@@ -43,7 +43,7 @@ A successful batch returns 201 with `{ "events": [{ "id": "<uuid>" }, ...] }` in
 
 `RATE_LIMIT_PER_SECOND` sets the maximum authenticated requests per API key per second (default 100; must be a positive integer). All `/events` requests share the key’s allowance; a batch counts as one request. Exceeding it returns 429 with `Retry-After: 1` and `{ "error": "API key rate limit exceeded", "retry_after": 1 }`. Other keys have independent allowances. Counters use one-second windows starting with each key’s first request, live in memory per service instance, and reset on restart. Multiple instances each grant their own allowance.
 
-`GET /events/:id` requires `read:admin` and returns the fields above plus `id` and `recorded_at`; absent optional fields are null. Returns 404 for an unknown event, 400 for invalid input/Action/id, 401 for missing/unknown/revoked keys, 403 for the wrong scope and 413 for bodies over 16 KB. No update or delete endpoint exists.
+`GET /events/:id` requires `read:admin` and returns the fields above plus `id` and `recorded_at`; absent optional fields are null. Returns 404 for an unknown event, 400 for invalid input/Action/id, 401 for missing/unknown/revoked keys, 403 for the wrong scope and 413 for bodies over 16 KB. No update endpoint exists; deletion is only by retention (see below).
 
 For tests, use the existing Neon connections in `.env` (see `AGENTS.md`); set `TEST_DATABASE_URL` from `DATABASE_URL_MIGRATIONS` and `TEST_DATABASE_URL_RUNTIME` from `DATABASE_URL` when dedicated test URLs are unset. Set `TEST_DATABASE_URL_ANONYMIZE` from `DATABASE_URL_ANONYMIZE` when the owner cannot `SET ROLE`. Run `npm test -- --testTimeout=120000 --hookTimeout=30000` (or `node --env-file=.env node_modules/vitest/vitest.mjs run --testTimeout=120000 --hookTimeout=30000`) with those test URLs exported; the longer timeout accommodates Neon network latency. Tests call Express in-process against real Postgres and create events/keys; they do not clean or delete history. The anonymization job (`src/jobs/anonymize-customer/`) is invoked directly, not over HTTP; its tests run it and read events back through the API.
 
@@ -94,6 +94,15 @@ Required parameters, otherwise 400 with a message naming them:
 An export matching more than 50,000 events is refused with 413 and a message giving the matching count; narrow the date range or filters. Nothing is streamed and no event is written.
 
 Every accepted export first records an `audit_log.exported` Audit Event (Source Authentication, Actor from `requested_by_*`, Target `audit_log`) whose `metadata` holds `format`, `row_count` and the `filters` used, including `from` and `to`. The export covers events recorded up to the moment the request is accepted, so the export event and anything written during the stream are not in it, and a later list may show them. If streaming fails partway the connection is aborted rather than ended cleanly, but the export event is already recorded. CSV cells that begin with `=`, `+`, `-`, `@`, a tab or a carriage return get a leading `'` so spreadsheets do not run them as formulas; JSON values are verbatim.
+
+## Retention and deletion
+
+Audit Events are deleted by retention (ADR-0006, #92); the routes are in [api-contract.md](api-contract.md#retention-and-deletion). Migration `0004_retention.sql` adds the `retention_archives` and `retention_runs` tables and the `audit_retention` login role (`SELECT, INSERT, DELETE` on `audit_events`). `audit_runtime` gains only `SELECT, INSERT` on `retention_archives` and `SELECT` on `retention_runs`. On an existing database, apply it once as the owner (`npm run db:migrate -- 0004_retention.sql`), then set `audit_retention`'s password.
+
+- **Manual:** set `DATABASE_URL_RETENTION` (the `audit_retention` URL) on the API, then create the portal's key with `npm run key -- create manage:retention`. Without the URL, `POST /retention/purge` returns 503.
+- **Automatic:** `npm run retention` runs one daily step. It needs `DATABASE_URL_RETENTION`, `NOTIFICATIONS_URL`, `NOTIFICATIONS_API_KEY` (the notifications service, or the gateway in front of it), `RETENTION_NOTICE_RECIPIENTS` (comma-separated Admin, CEO and VP emails) and `RETENTION_SETTINGS_URL` (the portal settings page the email button opens). `.github/workflows/retention.yml` runs it at 00:15 PHT and skips itself until `DATABASE_URL_RETENTION` is set. It prints one JSON line with the outcome and the cycle, never addresses, and exits non-zero when no notice email could be queued.
+
+Tests: set `TEST_DATABASE_URL_RETENTION` to the `audit_retention` URL when the owner cannot `SET ROLE` (on Postgres 16+, the owner needs the role's `SET` option). The retention tests only write and delete events dated before 1999.
 
 ## CREOMS vocabulary
 

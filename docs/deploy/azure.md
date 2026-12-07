@@ -13,7 +13,13 @@ Every push to `main` runs `.github/workflows/container.yml`: typecheck, tests, b
 | `DATABASE_URL` | secret | Neon pooled `audit_runtime` connection |
 | `DATABASE_URL_MIGRATIONS` | secret | Neon direct owner connection |
 | `DATABASE_URL_ANONYMIZE` | secret | Neon `audit_anonymize` connection |
+| `DATABASE_URL_RETENTION` | secret | Neon `audit_retention` connection: manual deletion on the API, and the daily retention workflow (ADR-0006) |
+| `NOTIFICATIONS_URL`, `NOTIFICATIONS_API_KEY` | secret | Notifications service (or gateway) for Deletion notice emails; retention workflow only |
+| `RETENTION_NOTICE_RECIPIENTS` | variable | Comma-separated Admin, CEO and VP email addresses |
+| `RETENTION_SETTINGS_URL` | variable | Portal settings page that the email's Download audit logs button opens |
 | `RATE_LIMIT_PER_SECOND` | variable | per-key requests per second per instance (default 100) |
+
+The retention workflow (`.github/workflows/retention.yml`) runs daily at 00:15 PHT with the retention values above and does nothing until `DATABASE_URL_RETENTION` is set. When `DATABASE_URL_RETENTION` is set, `scripts/azure-deploy.sh` also passes it to the Container App, which enables `POST /retention/purge`; without it that route answers 503.
 
 The three database values become Container App secrets referenced by env vars of the same name. No data moves; the database stays on Neon, and migrations are still applied by hand with `npm run db:migrate`.
 

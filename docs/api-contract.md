@@ -4,17 +4,18 @@ For the authors of the portal tab, the Ecommerce activity page and each Source's
 
 ## Conventions
 
-- Every `/events` route needs `Authorization: Bearer <key>`. `GET /health` needs no key and returns `{ "status": "ok" }`.
+- Every `/events` and `/retention` route needs `Authorization: Bearer <key>`. `GET /health` needs no key and returns `{ "status": "ok" }`.
 - JSON in, JSON out, except the export. Errors are `{ "error": "<message>" }`, plus `details` (validation issues) where noted.
 - Timestamps are ISO 8601 with a timezone. Responses use UTC with microseconds, for example `2026-01-01T12:00:00.000000Z`.
-- No route updates or deletes an Audit Event.
+- No route updates an Audit Event. Only `POST /retention/purge` deletes them, after a JSON Archive (ADR-0006).
 
 ### Key roles
 
 | Key role | Held by | May call |
 | --- | --- | --- |
 | `write:<Source>` (for example `write:CRMS`) | That Source's integration | `POST /events`, `POST /events/batch` for events whose Source matches |
-| `read:admin` | The portal tab (Administrators) | `GET /events`, `/events/:id`, `/events/stats`, `/events/valid-values`, `/events/export` |
+| `read:admin` | The portal tab (Administrators) | `GET /events`, `/events/:id`, `/events/stats`, `/events/valid-values`, `/events/export`, `GET /retention`, `/retention/preview`, `/retention/archive` |
+| `manage:retention` | The portal's Delete logs settings | The three `GET /retention` routes and `POST /retention/purge` |
 | `read:customer` | The Ecommerce backend | `GET /events/customer-activity` |
 
 A key used on a route outside its role gets 403.
@@ -232,6 +233,75 @@ curl -G "$BASE_URL/events/export" -H "Authorization: Bearer $ADMIN_KEY" -o audit
   --data-urlencode "format=csv" --data-urlencode "from=2026-01-01T00:00:00Z" --data-urlencode "to=2026-01-31T23:59:59Z" \
   --data-urlencode "requested_by_id=user-7" --data-urlencode "requested_by_name=Alice Admin"
 ```
+
+## Retention and deletion
+
+Audit Events are deleted by retention (ADR-0006): automatically, one week after each quarterly Retention cycle ends, and manually from the portal's Delete logs settings. Both offer a JSON Archive first. Times are calendar dates in Philippine time (UTC+08:00).
+
+### Schedule
+
+`GET /retention`, key `read:admin` or `manage:retention`. For the settings page.
+
+```json
+{
+  "cycle": {
+    "label": "2026-Q4", "start": "2026-09-30T16:00:00.000Z", "end": "2026-12-31T16:00:00.000Z",
+    "deletion_at": "2027-01-07T16:00:00.000Z", "notice_7d_at": "2026-12-31T16:00:00.000Z", "notice_3d_at": "2027-01-04T16:00:00.000Z",
+    "notice_7d_sent_at": null, "notice_3d_sent_at": null, "deleted_at": null, "event_count": 68568
+  },
+  "presets": [1, 3, 6],
+  "latest_archive": { "id": "…", "before": "…", "recorded_through": "…", "event_count": 120, "requested_by_name": "Alice Admin", "completed_at": "…" }
+}
+```
+
+`cycle` is the cycle whose deletion comes next. `event_count` counts everything that deletion removes, which includes anything older than the cycle. `latest_archive` is null until someone downloads one.
+
+### Preview
+
+`GET /retention/preview`, key `read:admin` or `manage:retention`. Give exactly one of:
+
+| Parameter | Meaning |
+| --- | --- |
+| `older_than_months` | `1`, `3` or `6`: the dropdown. Resolves to 00:00 PHT today minus N calendar months, day clamped (Mar 31 − 1 month = Feb 28) |
+| `before` | ISO 8601 with a timezone, not in the future: the date filter |
+
+Returns `{ "before": "<resolved>", "older_than_months": 3 | null, "event_count": 1234 }`. Pass that `before` on to the Archive and the deletion.
+
+### Archive (save before deleting)
+
+`GET /retention/archive`, key `read:admin` or `manage:retention`. Parameters `before`, `requested_by_id` and `requested_by_name` are all required.
+
+Streams `{ "archive": { "id", "before", "recorded_through", "event_count" }, "events": [...] }` as an `application/json` attachment with an `X-Archive-Id` header, newest first. The events are exactly what a deletion with this `before` would remove, with the list fields plus `metadata`, `request_id` and `idempotency_key`. There is no row cap. It records an `audit_log.exported` event (`metadata.purpose` = `retention_archive`) up front. **The Archive itself is recorded only when the last byte is written**; a stream that fails is aborted and leaves no Archive.
+
+### Delete
+
+`POST /retention/purge`, key **`manage:retention` only**.
+
+```json
+{ "before": "2026-09-08T16:00:00.000Z", "archive_id": "<X-Archive-Id>", "older_than_months": 3, "requested_by_id": "user-7", "requested_by_name": "Alice Admin" }
+```
+
+| Status | When |
+| --- | --- |
+| 200 | `{ "deleted_count": 1234, "before": "…", "archive_id": "…" }` |
+| 400 | Missing or invalid fields, or `before` in the future |
+| 403 | Any other key, including `read:admin` |
+| 409 | No completed Archive with this `archive_id`, or its `before` is earlier than this one. Download a new Archive |
+| 503 | This deployment has no `DATABASE_URL_RETENTION` |
+
+It deletes Audit Events with `occurred_at < before` that were recorded no later than the Archive was cut, so anything the file lacks survives. `audit_log.purged` events are never deleted. Each deletion records one `audit_log.purged` event, with `metadata` holding `mode`, `before`, `recorded_through`, `deleted_count`, `archive_id`, `archived` and `older_than_months`.
+
+### Automatic deletion and Deletion notices
+
+These have no route: a daily job does them (`npm run retention`). For the cycle that ended at 00:00 PHT on the first day of a quarter:
+
+| When | What |
+| --- | --- |
+| Cycle end (deletion − 7 days) | 7-day Deletion notice email |
+| Deletion − 3 days | 3-day Deletion notice email |
+| Cycle end + 7 days | Delete `occurred_at <` cycle end, but only if a notice went out at least 3 days before; otherwise send the 3-day notice now and delete later |
+
+Each email goes to every address in `RETENTION_NOTICE_RECIPIENTS` (the Admin, CEO and VP) through the notifications service. Its button, **Download audit logs**, opens `RETENTION_SETTINGS_URL?cycle=2026-Q4`. Each notice records an `audit_log.deletion_notice_sent` event with counts only.
 
 ## Customer activity
 

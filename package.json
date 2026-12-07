@@ -19,6 +19,7 @@
     "key": "node --env-file=.env scripts/key.ts",
     "smoke": "node scripts/smoke.ts",
     "anonymize-customer": "node --env-file=.env scripts/anonymize-customer.ts",
+    "retention": "node --env-file-if-exists=.env scripts/retention.ts",
     "mcp": "node src/mcp/main.ts"
   },
   "dependencies": {

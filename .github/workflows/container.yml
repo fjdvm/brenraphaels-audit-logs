@@ -104,6 +104,7 @@ jobs:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           DATABASE_URL_MIGRATIONS: ${{ secrets.DATABASE_URL_MIGRATIONS }}
           DATABASE_URL_ANONYMIZE: ${{ secrets.DATABASE_URL_ANONYMIZE }}
+          DATABASE_URL_RETENTION: ${{ secrets.DATABASE_URL_RETENTION }}
           RATE_LIMIT_PER_SECOND: ${{ vars.RATE_LIMIT_PER_SECOND }}
       - name: Verify health and scale settings
         run: |
