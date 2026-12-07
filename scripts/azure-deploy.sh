@@ -3,7 +3,8 @@
 # API is event-driven. Secrets come from the environment and are never echoed.
 # Required: IMAGE, GHCR_USERNAME, GHCR_PULL_TOKEN, DATABASE_URL (audit_runtime),
 # DATABASE_URL_MIGRATIONS (owner), DATABASE_URL_ANONYMIZE (audit_anonymize).
-# Optional: RATE_LIMIT_PER_SECOND (default 100).
+# Optional: RATE_LIMIT_PER_SECOND (default 100); DATABASE_URL_RETENTION (audit_retention), which
+# enables manual deletion (ADR-0006) and is left off the app when unset.
 set -euo pipefail
 
 RG="${AZURE_RESOURCE_GROUP:-rg-brenraphaels}"
@@ -20,6 +21,7 @@ SECRETS=(
   "database-url=$DATABASE_URL" "database-url-migrations=$DATABASE_URL_MIGRATIONS"
   "database-url-anonymize=$DATABASE_URL_ANONYMIZE" "ghcr-pull-token=$GHCR_PULL_TOKEN"
 )
+[ -n "${DATABASE_URL_RETENTION:-}" ] && SECRETS+=("database-url-retention=$DATABASE_URL_RETENTION")
 
 if az containerapp show -n "$APP" -g "$RG" >/dev/null 2>&1; then
   az containerapp secret set -n "$APP" -g "$RG" --secrets "${SECRETS[@]}" >/dev/null
@@ -47,6 +49,8 @@ app = json.load(open(path))
 plain = {"PORT": "8080", "RATE_LIMIT_PER_SECOND": os.environ["RATE_LIMIT_PER_SECOND"]}
 refs = {"DATABASE_URL": "database-url", "DATABASE_URL_MIGRATIONS": "database-url-migrations",
         "DATABASE_URL_ANONYMIZE": "database-url-anonymize"}
+if os.environ.get("DATABASE_URL_RETENTION"):
+    refs["DATABASE_URL_RETENTION"] = "database-url-retention"
 container = app["properties"]["template"]["containers"][0]
 container["env"] = ([{"name": k, "value": v} for k, v in plain.items()]
                     + [{"name": k, "secretRef": v} for k, v in refs.items()])

@@ -7,6 +7,8 @@ export const authenticationActions = [
   'system.handoff_authorized', 'system.handoff_exchanged', 'system.handoff_denied',
   'payment_settings.changed',
   'user.access_cutoff_requested', 'user.access_cutoff_withdrawn',
+  // Written by this service itself for retention (ADR-0006): counts and ids only.
+  'audit_log.purged', 'audit_log.deletion_notice_sent',
 ] as const;
 
 const hrmsTrainingActions = [
