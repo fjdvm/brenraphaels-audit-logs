@@ -684,7 +684,7 @@ test('HRMS lists Training and Performance Modules and Actions and keeps its exis
     ...hrmsTrainingActions, ...hrmsPerformanceActions, ...hrmsJobActions, ...hrmsOfferActions, ...hrmsEmployeeActions,
     'record.created', 'record.updated', 'record.deleted', 'record.viewed',
   ]));
-  expect(hrms.actions).toHaveLength(4 + hrmsJobActions.length + 26 + hrmsOfferActions.length + hrmsEmployeeActions.length);
+  expect(hrms.actions).toHaveLength(4 + hrmsJobActions.length + 26 + hrmsOfferActions.length + hrmsEmployeeActions.length + hrmsBulkAccountActions.length);
 });
 
 test.each(['training.created', 'rating.saved'])('metadata limits apply to the new HRMS Action %s', async action => {
