@@ -29,7 +29,10 @@ export const hrmsBulkAccountActions = ['account_request.bulk_requested', 'accoun
 export const hrmsRetentionActions = ['retention_hold.placed', 'retention_hold.lifted', 'retention_hold.expired', 'retention.run_completed'] as const;
 // Erasing a Data request's personal data now (fjdvm/hrms#633), and the later removal of the Careers account when Careers was unreachable. Ids, counts and flags only: see retention-metadata.ts.
 export const hrmsErasureActions = ['data_erasure.completed', 'data_erasure.careers_account_removed'] as const;
-const hrmsEmployeeActions = ['employee.document_replaced', 'employee.start_date_changed', ...hrmsLeavingActions, ...hrmsBulkAccountActions, ...hrmsRetentionActions, ...hrmsErasureActions] as const;
+// Attendance imports, Biometric ID links and payroll inputs exports (fjdvm/hrms#634). Counts, period and format only: see attendance-metadata.ts.
+// `attendance.imported` (Performance) is the older import and stays as it is.
+export const hrmsAttendanceActions = ['attendance_file.imported', 'biometric_id.linked', 'payroll_inputs.exported'] as const;
+const hrmsEmployeeActions = ['employee.document_replaced', 'employee.start_date_changed', ...hrmsLeavingActions, ...hrmsBulkAccountActions, ...hrmsRetentionActions, ...hrmsErasureActions, ...hrmsAttendanceActions] as const;
 const hrmsPerformanceActions = [
   'kpi.activated', 'kpi.deactivated', 'weight_set.created', 'weight_set.updated',
   'performance_period.opened', 'non_working_date.added', 'non_working_date.updated',
