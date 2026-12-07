@@ -172,6 +172,8 @@ export const ecommerceActions = [
   'support_ticket.auto_completed', 'support_ticket.returned_from_hold', 'contact.message_sent', 'assistant.handoff_sent',
   // Housekeeping and notifications.
   'assistant_chat.purged', 'delivery_photo.purged', 'customer_notification.sent', 'customer_notification.failed',
+  // Careers account removal (ecommerce#468): the daily dormant-account job, and an Applicant erasure HRMS asks for. Ids and counts only.
+  'careers_account.purged', 'careers_account.deleted_on_request',
 ] as const;
 
 export const actionCatalog = {
