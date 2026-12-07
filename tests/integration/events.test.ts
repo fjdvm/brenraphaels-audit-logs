@@ -640,7 +640,8 @@ const hrmsLeavingActions = [
   'previous_employee_flag.raised', 'previous_employee_flag.confirmed', 'previous_employee_flag.dismissed', 'previous_employee_flag.linked_manually',
   'rehire_record.created',
 ];
-const hrmsEmployeeActions = ['employee.document_replaced', 'employee.start_date_changed', ...hrmsLeavingActions];
+const hrmsBulkAccountActions = ['account_request.bulk_requested', 'account_request.bulk_no_account_needed'];
+const hrmsEmployeeActions = ['employee.document_replaced', 'employee.start_date_changed', ...hrmsLeavingActions, ...hrmsBulkAccountActions];
 const hrmsModuleActions = [
   ...hrmsOfferActions.map(action => ({ module: 'Recruitment and Hiring', action })),
   ...hrmsEmployeeActions.map(action => ({ module: 'Employee Information', action })),
@@ -708,6 +709,22 @@ test.each(hrmsLeavingActions)('leaving Action %s accepts counts, ids and flags a
     expect((await post({ nested: [{ [name]: 'hidden' }] })).status, name).toBe(400);
   }
   const batch = { events: [{ ...base, metadata: { reason: 'Better opportunity' } }] };
+  expect((await request(app).post('/events/batch').auth(key, { type: 'bearer' }).send(batch)).status).toBe(400);
+});
+
+test.each(hrmsBulkAccountActions)('bulk Account request Action %s accepts counts only and rejects a name, email, position or note text', async action => {
+  const key = await createKey(owner, 'write:HRMS');
+  const base = { ...event, source: 'HRMS', module: 'Employee Information', action };
+  const post = (metadata: unknown) => request(app).post('/events').auth(key, { type: 'bearer' }).send({ ...base, metadata });
+  const counts = action === 'account_request.bulk_requested' ? { requested_count: 9, not_sent_count: 1 } : { count: 4 };
+  expect((await post(counts)).status).toBe(201);
+  expect((await post(undefined)).status).toBe(201);
+  for (const extra of [{ employee_name: 'Ellaine Torres' }, { email: 'a@b.test' }, { position: 'Cashier' }, { note: 'urgent' }, { hires: [{ name: 'x' }] }, { employee_ids: '1,2' }]) {
+    expect((await post({ ...counts, ...extra })).status, JSON.stringify(extra)).toBe(400);
+  }
+  for (const value of ['9', -1, 1.5, null, true]) expect((await post({ [Object.keys(counts)[0]!]: value })).status, String(value)).toBe(400);
+  expect((await post('Ellaine Torres')).status).toBe(400);
+  const batch = { events: [{ ...base, metadata: { ...counts, position: 'Cashier' } }] };
   expect((await request(app).post('/events/batch').auth(key, { type: 'bearer' }).send(batch)).status).toBe(400);
 });
 
