@@ -641,6 +641,7 @@ const hrmsLeavingActions = [
   'rehire_record.created',
 ];
 const hrmsBulkAccountActions = ['account_request.bulk_requested', 'account_request.bulk_no_account_needed'];
+const hrmsRetentionActions = ['retention_hold.placed', 'retention_hold.lifted', 'retention_hold.expired', 'retention.run_completed'];
 const hrmsEmployeeActions = ['employee.document_replaced', 'employee.start_date_changed', ...hrmsLeavingActions];
 const hrmsModuleActions = [
   ...hrmsOfferActions.map(action => ({ module: 'Recruitment and Hiring', action })),
@@ -684,7 +685,7 @@ test('HRMS lists Training and Performance Modules and Actions and keeps its exis
     ...hrmsTrainingActions, ...hrmsPerformanceActions, ...hrmsJobActions, ...hrmsOfferActions, ...hrmsEmployeeActions,
     'record.created', 'record.updated', 'record.deleted', 'record.viewed',
   ]));
-  expect(hrms.actions).toHaveLength(4 + hrmsJobActions.length + 26 + hrmsOfferActions.length + hrmsEmployeeActions.length + hrmsBulkAccountActions.length);
+  expect(hrms.actions).toHaveLength(4 + hrmsJobActions.length + 26 + hrmsOfferActions.length + hrmsEmployeeActions.length + hrmsBulkAccountActions.length + hrmsRetentionActions.length);
 });
 
 test.each(['training.created', 'rating.saved'])('metadata limits apply to the new HRMS Action %s', async action => {
@@ -801,4 +802,24 @@ test('Ecommerce packed Orders retain the Staff and packing time across single an
   expect((await request(app).post('/events').auth(writeKey, { type: 'bearer' }).send(packed)).status).toBe(403);
   expect((await request(app).post('/events').auth(writeKey, { type: 'bearer' })
     .send({ ...packed, source: 'Authentication' })).status).toBe(400);
+});
+
+test.each(hrmsRetentionActions)('retention Action %s accepts ids, counts and flags only and rejects a reason, name, file name or remark', async action => {
+  const key = await createKey(owner, 'write:HRMS');
+  const base = { ...event, source: 'HRMS', module: 'Employee Information', action };
+  const post = (metadata: unknown) => request(app).post('/events').auth(key, { type: 'bearer' }).send({ ...base, metadata });
+  const allowed = action === 'retention.run_completed'
+    ? { data_type: 'applications', due_count: 4, anonymized_count: 3, files_deleted_count: 9, held_count: 1, failed_count: 0, report_only: false }
+    : { subject_kind: 'employee', subject_id: '12', has_end_date: true };
+  const stored = await post(allowed);
+  expect(stored.status).toBe(201);
+  const read = await request(app).get(`/events/${stored.body.id}`).auth(readKey, { type: 'bearer' });
+  expect(read.body).toMatchObject({ ...base, metadata: allowed });
+  expect((await post(undefined)).status).toBe(201);
+  for (const extra of [{ reason: 'Complaint' }, { employee_name: 'Ellaine Torres' }, { file_name: 'cv.pdf' }, { remark: 'dispute' }, { nested: [{ reason: 'x' }] }, { ends_on: '2027-01-01' }]) {
+    expect((await post({ ...allowed, ...extra })).status, JSON.stringify(extra)).toBe(400);
+  }
+  expect((await post('Ellaine Torres')).status).toBe(400);
+  const batch = { events: [{ ...base, metadata: { ...allowed, reason: 'Complaint' } }] };
+  expect((await request(app).post('/events/batch').auth(key, { type: 'bearer' }).send(batch)).status).toBe(400);
 });
