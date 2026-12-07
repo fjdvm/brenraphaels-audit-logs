@@ -27,7 +27,9 @@ export const hrmsLeavingActions = [
 export const hrmsBulkAccountActions = ['account_request.bulk_requested', 'account_request.bulk_no_account_needed'] as const;
 // Retention holds and the daily retention run (fjdvm/hrms#629). Ids, counts and flags only: see retention-metadata.ts.
 export const hrmsRetentionActions = ['retention_hold.placed', 'retention_hold.lifted', 'retention_hold.expired', 'retention.run_completed'] as const;
-const hrmsEmployeeActions = ['employee.document_replaced', 'employee.start_date_changed', ...hrmsLeavingActions, ...hrmsBulkAccountActions, ...hrmsRetentionActions] as const;
+// Erasing a Data request's personal data now (fjdvm/hrms#633), and the later removal of the Careers account when Careers was unreachable. Ids, counts and flags only: see retention-metadata.ts.
+export const hrmsErasureActions = ['data_erasure.completed', 'data_erasure.careers_account_removed'] as const;
+const hrmsEmployeeActions = ['employee.document_replaced', 'employee.start_date_changed', ...hrmsLeavingActions, ...hrmsBulkAccountActions, ...hrmsRetentionActions, ...hrmsErasureActions] as const;
 const hrmsPerformanceActions = [
   'kpi.activated', 'kpi.deactivated', 'weight_set.created', 'weight_set.updated',
   'performance_period.opened', 'non_working_date.added', 'non_working_date.updated',
