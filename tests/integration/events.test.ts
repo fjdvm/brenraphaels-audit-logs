@@ -641,7 +641,7 @@ const hrmsLeavingActions = [
   'rehire_record.created',
 ];
 const hrmsBulkAccountActions = ['account_request.bulk_requested', 'account_request.bulk_no_account_needed'];
-const hrmsEmployeeActions = ['employee.document_replaced', 'employee.start_date_changed', ...hrmsLeavingActions, ...hrmsBulkAccountActions];
+const hrmsEmployeeActions = ['employee.document_replaced', 'employee.start_date_changed', ...hrmsLeavingActions];
 const hrmsModuleActions = [
   ...hrmsOfferActions.map(action => ({ module: 'Recruitment and Hiring', action })),
   ...hrmsEmployeeActions.map(action => ({ module: 'Employee Information', action })),
@@ -717,7 +717,10 @@ test.each(hrmsBulkAccountActions)('bulk Account request Action %s accepts counts
   const base = { ...event, source: 'HRMS', module: 'Employee Information', action };
   const post = (metadata: unknown) => request(app).post('/events').auth(key, { type: 'bearer' }).send({ ...base, metadata });
   const counts = action === 'account_request.bulk_requested' ? { requested_count: 9, not_sent_count: 1 } : { count: 4 };
-  expect((await post(counts)).status).toBe(201);
+  const stored = await post(counts);
+  expect(stored.status).toBe(201);
+  const read = await request(app).get(`/events/${stored.body.id}`).auth(readKey, { type: 'bearer' });
+  expect(read.body).toMatchObject({ ...base, metadata: counts });
   expect((await post(undefined)).status).toBe(201);
   for (const extra of [{ employee_name: 'Ellaine Torres' }, { email: 'a@b.test' }, { position: 'Cashier' }, { note: 'urgent' }, { hires: [{ name: 'x' }] }, { employee_ids: '1,2' }]) {
     expect((await post({ ...counts, ...extra })).status, JSON.stringify(extra)).toBe(400);
