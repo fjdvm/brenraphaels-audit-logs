@@ -137,9 +137,11 @@ export const crmsActionsByModule = {
   System: ['system.error'],
 } as const;
 
-/** CRMS Actions sent with no Module: signing in and out, refused access, and uploaded files shared by every screen. */
+/** CRMS Actions sent with no Module: signing in and out, refused access, uploaded files shared by every screen, and Staff emails. */
 export const crmsActionsWithoutModule = [
   'crms.signed_in', 'crms.signed_out', 'crms.access_denied', 'file.upload_started', 'file.uploaded', 'file.viewed',
+  // An email copy of an in-app alert to a Staff member (fjdvm/epic-crms#924), sent or failed, with no email address.
+  'staff_email.sent', 'staff_email.failed',
 ] as const;
 
 /** Customer-facing storefront Actions (Source Ecommerce). Staff actions taken through CREOMS are recorded by CRMS only. */
