@@ -44,3 +44,17 @@ test('values of the wrong shape are rejected', () => {
 test('other Actions are not affected', () => {
   expect(retentionMetadataForbidden('resignation.recorded', { anything: 'goes here' })).toBe(false);
 });
+
+const erasure = { subject_kind: 'employee', subject_id: '12', requested_by: 'subject', received_on: '2026-12-05', anonymized_count: 1, files_deleted_count: 9, careers_account: 'none' };
+
+test('the two erasure Actions are in the HRMS catalog and take ids, counts and fixed codes only', async () => {
+  const { hrmsErasureActions } = await import('../../src/audit-events/catalog.ts');
+  expect([...hrmsErasureActions]).toEqual(['data_erasure.completed', 'data_erasure.careers_account_removed']);
+  for (const action of hrmsErasureActions) expect(actionCatalog.HRMS as readonly string[]).toContain(action);
+  expect(retentionMetadataForbidden('data_erasure.completed', erasure)).toBe(false);
+  expect(retentionMetadataForbidden('data_erasure.completed', { ...erasure, careers_account: 'pending' })).toBe(false);
+  expect(retentionMetadataForbidden('data_erasure.careers_account_removed', { subject_kind: 'applicant', subject_id: '7' })).toBe(false);
+  for (const extra of [{ remark: 'ID checked' }, { requester_name: 'Ana' }, { file_name: 'cv.pdf' }, { reason: 'x' }]) expect(retentionMetadataForbidden('data_erasure.completed', { ...erasure, ...extra }), JSON.stringify(extra)).toBe(true);
+  for (const bad of [{ requested_by: 'Ana Cruz' }, { careers_account: 'maybe' }, { received_on: '5 Dec' }, { anonymized_count: -1 }]) expect(retentionMetadataForbidden('data_erasure.completed', { ...erasure, ...bad }), JSON.stringify(bad)).toBe(true);
+  expect(retentionMetadataForbidden('data_erasure.careers_account_removed', erasure)).toBe(true);
+});

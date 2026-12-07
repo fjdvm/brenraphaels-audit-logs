@@ -641,6 +641,7 @@ const hrmsLeavingActions = [
   'rehire_record.created',
 ];
 const hrmsBulkAccountActions = ['account_request.bulk_requested', 'account_request.bulk_no_account_needed'];
+const hrmsErasureActions = ['data_erasure.completed', 'data_erasure.careers_account_removed'];
 const hrmsRetentionActions = ['retention_hold.placed', 'retention_hold.lifted', 'retention_hold.expired', 'retention.run_completed'];
 const hrmsEmployeeActions = ['employee.document_replaced', 'employee.start_date_changed', ...hrmsLeavingActions];
 const hrmsModuleActions = [
@@ -685,7 +686,7 @@ test('HRMS lists Training and Performance Modules and Actions and keeps its exis
     ...hrmsTrainingActions, ...hrmsPerformanceActions, ...hrmsJobActions, ...hrmsOfferActions, ...hrmsEmployeeActions,
     'record.created', 'record.updated', 'record.deleted', 'record.viewed',
   ]));
-  expect(hrms.actions).toHaveLength(4 + hrmsJobActions.length + 26 + hrmsOfferActions.length + hrmsEmployeeActions.length + hrmsBulkAccountActions.length + hrmsRetentionActions.length);
+  expect(hrms.actions).toHaveLength(4 + hrmsJobActions.length + 26 + hrmsOfferActions.length + hrmsEmployeeActions.length + hrmsBulkAccountActions.length + hrmsRetentionActions.length + hrmsErasureActions.length);
 });
 
 test.each(['training.created', 'rating.saved'])('metadata limits apply to the new HRMS Action %s', async action => {
