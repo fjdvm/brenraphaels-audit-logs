@@ -25,7 +25,9 @@ export const hrmsLeavingActions = [
 ] as const;
 // Bulk Onboarding actions (fjdvm/hrms#625). Counts and the Staff member only: see bulk-account-metadata.ts.
 export const hrmsBulkAccountActions = ['account_request.bulk_requested', 'account_request.bulk_no_account_needed'] as const;
-const hrmsEmployeeActions = ['employee.document_replaced', 'employee.start_date_changed', ...hrmsLeavingActions, ...hrmsBulkAccountActions] as const;
+// Retention holds and the daily retention run (fjdvm/hrms#629). Ids, counts and flags only: see retention-metadata.ts.
+export const hrmsRetentionActions = ['retention_hold.placed', 'retention_hold.lifted', 'retention_hold.expired', 'retention.run_completed'] as const;
+const hrmsEmployeeActions = ['employee.document_replaced', 'employee.start_date_changed', ...hrmsLeavingActions, ...hrmsBulkAccountActions, ...hrmsRetentionActions] as const;
 const hrmsPerformanceActions = [
   'kpi.activated', 'kpi.deactivated', 'weight_set.created', 'weight_set.updated',
   'performance_period.opened', 'non_working_date.added', 'non_working_date.updated',
