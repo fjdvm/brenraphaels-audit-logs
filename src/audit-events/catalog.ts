@@ -3,7 +3,7 @@ export const authenticationActions = [
   'password.changed', 'password.forgot_requested', 'credentials.resent',
   'access_grant.granted', 'access_grant.revoked', 'audit_log.exported',
   'password.forgot_completed', 'user.role_changed',
-  'account_request.declined', 'account_request.bulk_created',
+  'account_request.declined', 'account_request.bulk_created', 'account_request.bulk_declined',
   'system.handoff_authorized', 'system.handoff_exchanged', 'system.handoff_denied',
   'payment_settings.changed',
   'user.access_cutoff_requested', 'user.access_cutoff_withdrawn',
