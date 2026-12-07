@@ -2,12 +2,12 @@ import type { Express, RequestHandler, Response } from 'express';
 import type { Pool } from 'pg';
 import { z } from 'zod';
 import { drizzle } from 'drizzle-orm/node-postgres';
-import { desc, eq, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, or, sql } from 'drizzle-orm';
 import { randomUUID } from 'node:crypto';
-import { archives, runs } from '../db/schema.ts';
+import { archives, events, runs } from '../db/schema.ts';
 import { utc } from '../audit-events/admin-events.ts';
-import { countPurgeable, databaseNow, purge, readArchiveBatch, recordRetentionEvent } from './purge.ts';
-import { beforeForMonths, PRESET_MONTHS, upcomingCycle } from './schedule.ts';
+import { countPurgeable, coveringArchive, databaseNow, purge, readArchiveBatch, recordRetentionEvent } from './purge.ts';
+import { beforeForMonths, currentCycle, PRESET_MONTHS, upcomingCycle, type Cycle } from './schedule.ts';
 
 const BATCH = 1000;
 const timestamp = z.iso.datetime({ offset: true }).refine(value => Date.parse(value) <= Date.now(), 'must not be in the future');
@@ -35,23 +35,41 @@ async function writeChunk(res: Response, chunk: string) {
 export function registerRetention(app: Express, pool: Pool, retentionPool?: Pool) {
   const db = drizzle(pool);
 
+  const purgedAt = async (cycle: Cycle) => (await db.select({ completed_at: runs.completed_at }).from(runs)
+    .where(and(eq(runs.cycle_end, cycle.end), eq(runs.stage, 'purge'))))[0]?.completed_at ?? null;
+
   app.get('/retention', reader, async (_req, res) => {
-    const cycle = upcomingCycle(new Date());
+    const clock = new Date();
     const now = await databaseNow(db);
+    // A cycle past its deletion date that still holds events is waiting for a download (ADR-0007), so it stays shown.
+    const ended = currentCycle(clock);
+    const held = clock >= ended.deletionAt && !await purgedAt(ended) && await countPurgeable(db, ended.end.toISOString(), now) > 0;
+    const cycle = held ? ended : upcomingCycle(clock);
     const [latest] = await db.select({
       id: archives.id, before: utc(archives.before), recorded_through: utc(archives.recorded_through), event_count: archives.event_count,
       requested_by_name: archives.requested_by_name, completed_at: utc(archives.completed_at),
     }).from(archives).orderBy(desc(archives.completed_at)).limit(1);
     const done = await db.select({ stage: runs.stage, completed_at: runs.completed_at }).from(runs).where(eq(runs.cycle_end, cycle.end));
     const sentAt = (stage: string) => done.find(run => run.stage === stage)?.completed_at?.toISOString() ?? null;
+    const history = await db.select({
+      occurred_at: utc(events.occurred_at), action: events.action, outcome: events.outcome,
+      actor_display_name: events.actor_display_name, description: events.description,
+    }).from(events).where(and(eq(events.source, 'Authentication'), or(
+      inArray(events.action, ['audit_log.purged', 'audit_log.deletion_notice_sent']),
+      and(eq(events.action, 'audit_log.exported'), sql`${events.metadata}->>'purpose' = 'retention_archive'`),
+    ))).orderBy(desc(events.occurred_at)).limit(10);
+    const archived = (await coveringArchive(db, cycle.end.toISOString())) !== null;
     res.json({
       cycle: {
         label: cycle.label, start: cycle.start.toISOString(), end: cycle.end.toISOString(), deletion_at: cycle.deletionAt.toISOString(),
         notice_7d_at: cycle.notice7At.toISOString(), notice_3d_at: cycle.notice3At.toISOString(),
         notice_7d_sent_at: sentAt('notice_7d'), notice_3d_sent_at: sentAt('notice_3d'), deleted_at: sentAt('purge'),
         event_count: await countPurgeable(db, cycle.end.toISOString(), now),
+        // due: downloaded and past its deletion date, so the next daily run deletes it.
+        status: !held ? 'scheduled' : archived ? 'due' : 'waiting_for_download',
+        downloadable: clock >= cycle.end, archived,
       },
-      presets: PRESET_MONTHS, latest_archive: latest ?? null,
+      presets: PRESET_MONTHS, latest_archive: latest ?? null, history,
     });
   });
 

@@ -67,5 +67,7 @@ export function beforeForMonths(now: Date, months: number): Date {
 const dateFormat = new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Manila', year: 'numeric', month: 'long', day: 'numeric' });
 /** A PHT calendar date such as "January 8, 2027". */
 export const phtDate = (at: Date) => dateFormat.format(at);
+/** The last PHT day a cycle covers, such as "December 31, 2026". */
+export const cycleLastDay = (cycle: Cycle) => phtDate(addDays(cycle.end, -1));
 /** "October 1, 2026 to December 31, 2026": the last day shown is the day before the cycle ends. */
 export const cycleRange = (cycle: Cycle) => `${phtDate(cycle.start)} to ${phtDate(addDays(cycle.end, -1))}`;

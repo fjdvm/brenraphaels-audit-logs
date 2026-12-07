@@ -236,7 +236,7 @@ curl -G "$BASE_URL/events/export" -H "Authorization: Bearer $ADMIN_KEY" -o audit
 
 ## Retention and deletion
 
-Audit Events are deleted by retention (ADR-0006): automatically, one week after each quarterly Retention cycle ends, and manually from the portal's Delete logs settings. Both offer a JSON Archive first. Times are calendar dates in Philippine time (UTC+08:00).
+Audit Events are deleted by retention (ADR-0006, ADR-0007): automatically, from one week after each quarterly Retention cycle ends once someone has downloaded an Archive covering it, and manually from the portal's Delete logs settings. Both offer a JSON Archive first. Times are calendar dates in Philippine time (UTC+08:00).
 
 ### Schedule
 
@@ -247,14 +247,24 @@ Audit Events are deleted by retention (ADR-0006): automatically, one week after 
   "cycle": {
     "label": "2026-Q4", "start": "2026-09-30T16:00:00.000Z", "end": "2026-12-31T16:00:00.000Z",
     "deletion_at": "2027-01-07T16:00:00.000Z", "notice_7d_at": "2026-12-31T16:00:00.000Z", "notice_3d_at": "2027-01-04T16:00:00.000Z",
-    "notice_7d_sent_at": null, "notice_3d_sent_at": null, "deleted_at": null, "event_count": 68568
+    "notice_7d_sent_at": null, "notice_3d_sent_at": null, "deleted_at": null, "event_count": 68568,
+    "status": "scheduled", "downloadable": false, "archived": false
   },
   "presets": [1, 3, 6],
-  "latest_archive": { "id": "…", "before": "…", "recorded_through": "…", "event_count": 120, "requested_by_name": "Alice Admin", "completed_at": "…" }
+  "latest_archive": { "id": "…", "before": "…", "recorded_through": "…", "event_count": 120, "requested_by_name": "Alice Admin", "completed_at": "…" },
+  "history": [{ "occurred_at": "…", "action": "audit_log.exported", "outcome": "success", "actor_display_name": "Alice Admin", "description": "…" }]
 }
 ```
 
-`cycle` is the cycle whose deletion comes next. `event_count` counts everything that deletion removes, which includes anything older than the cycle. `latest_archive` is null until someone downloads one.
+`cycle` is the cycle whose deletion comes next, or a cycle past its deletion date that is still held. `event_count` counts everything that deletion removes, which includes anything older than the cycle.
+
+| Field | Meaning |
+| --- | --- |
+| `status` | `scheduled` (deletion date still ahead), `waiting_for_download` (past it, nobody has downloaded a covering Archive) or `due` (past it and downloaded: the next daily run deletes it) |
+| `downloadable` | The cycle has ended, so an Archive with `before` = `end` can be downloaded |
+| `archived` | A completed Archive covers the cycle |
+
+`latest_archive` is null until someone downloads one. `history` is the 10 latest deletions, Deletion notices and overdue reminders, and Archive downloads, newest first.
 
 ### Preview
 

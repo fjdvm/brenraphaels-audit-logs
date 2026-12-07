@@ -49,16 +49,20 @@ _Avoid_: Public message, Customer-visible flag
 ### Retention
 
 **Retention cycle**:
-A calendar quarter in Philippine time. Its Audit Events are deleted automatically 7 days after it ends.
+A calendar quarter in Philippine time. Its Audit Events are deleted automatically from 7 days after it ends, once someone has downloaded an Archive covering it (ADR-0007).
 _Avoid_: Retention period, Window
 
 **Archive**:
-A completed JSON download of exactly the Audit Events a deletion would remove. Manual deletion needs one first.
+A completed JSON download of exactly the Audit Events a deletion would remove. Every deletion, manual or automatic, needs one first.
 _Avoid_: Backup, Export (the general Administrator download)
 
 **Deletion notice**:
 The email to the Admin, CEO and VP, sent 7 days and 3 days before a Retention cycle is deleted, linking to the portal settings page to download it.
 _Avoid_: Reminder, Alert
+
+**Overdue reminder**:
+The email to the same people while a Retention cycle past its deletion date waits for a download, sent on the deletion date and then at most every 3 days.
+_Avoid_: Deletion notice (that comes before the deletion date)
 
 ### Readers
 

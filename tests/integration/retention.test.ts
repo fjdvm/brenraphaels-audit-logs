@@ -6,7 +6,7 @@ import { drizzle } from 'drizzle-orm/node-postgres';
 import { lt, sql } from 'drizzle-orm';
 import { createApp } from '../../src/http/app.ts';
 import { createKey } from '../../src/api-keys/keys.ts';
-import { events, runs } from '../../src/db/schema.ts';
+import { archives, events, runs } from '../../src/db/schema.ts';
 import { runRetention } from '../../src/jobs/retention/run-retention.ts';
 import { beforeForMonths, DAY_MS } from '../../src/retention/schedule.ts';
 import type { NoticeEmail, Notifier } from '../../src/retention/notifier.ts';
@@ -48,6 +48,8 @@ beforeAll(async () => {
   // Leftovers from an earlier run on a reused database would skew the counts below.
   await drizzle(owner).delete(events).where(lt(events.occurred_at, sql`'1999-01-01T00:00:00Z'::timestamptz`));
   await drizzle(owner).delete(runs).where(lt(runs.cycle_end, sql`'1999-01-01T00:00:00Z'::timestamptz`));
+  // An Archive left by an earlier run would let automatic deletion go ahead without this run's download.
+  await drizzle(owner).delete(archives).where(lt(archives.before, sql`'1999-01-02T00:00:00Z'::timestamptz`));
 });
 afterAll(async () => { await Promise.all([owner.end(), runtime.end(), retention.end()]); });
 
@@ -111,6 +113,9 @@ describe('Manual deletion', () => {
     expect(res.body.cycle).toMatchObject({ label: expect.stringMatching(/^\d{4}-Q[1-4]$/), event_count: expect.any(Number) });
     expect(res.body.presets).toEqual([1, 3, 6]);
     expect(res.body.latest_archive).toMatchObject({ requested_by_name: staff.display_name });
+    expect(['scheduled', 'waiting_for_download', 'due']).toContain(res.body.cycle.status);
+    expect(res.body.cycle).toMatchObject({ downloadable: expect.any(Boolean), archived: expect.any(Boolean) });
+    expect(res.body.history.map((entry: { action: string }) => entry.action)).toContain('audit_log.exported');
   });
 });
 
@@ -123,13 +128,14 @@ describe('Automatic deletion', () => {
   };
   const job = (now: string, outbox: Notifier) => runRetention(retention, { notifier: outbox, recipients, settingsUrl, now: new Date(now) });
 
-  test('emails 7 and 3 days before, then deletes the cycle on its deletion date', async () => {
+  test('emails 7 and 3 days before, then deletes the cycle once someone has downloaded it', async () => {
     const inCycle = await write('1997-11-01T00:00:00Z');
     const nextCycle = await write('1998-02-01T00:00:00Z');
     const outbox = notifier();
 
     // 1997-Q4 ends 1998-01-01 00:00 PHT (1997-12-31T16:00Z) and is deleted on 1998-01-08.
     expect(await job('1997-12-31T17:00:00Z', outbox)).toMatchObject({ action: 'notice_sent', cycle: '1997-Q4', stage: 'notice_7d', sent: 3, failed: 0 });
+    expect(outbox.sent[0]!.body).toContain('The audit logs up to December 31, 1997');
     expect(outbox.sent.map(email => email.to)).toEqual(recipients);
     expect(outbox.sent[0]!.button).toEqual({ label: 'Download audit logs', link: `${settingsUrl}?cycle=1997-Q4` });
     expect(outbox.sent[0]!.title).toBe('Audit logs will be deleted on January 8, 1998');
@@ -140,6 +146,7 @@ describe('Automatic deletion', () => {
     expect(await job('1998-01-04T17:00:00Z', outbox)).toMatchObject({ action: 'notice_sent', stage: 'notice_3d' });
     expect(outbox.sent).toHaveLength(6);
 
+    await download('1997-12-31T16:00:00.000Z');
     expect(await job('1998-01-07T17:00:00Z', outbox)).toMatchObject({ action: 'purged', cycle: '1997-Q4' });
     expect(await exists(inCycle)).toBe(false);
     expect(await exists(nextCycle)).toBe(true);
@@ -151,6 +158,7 @@ describe('Automatic deletion', () => {
     // 1998-Q1 was due for deletion on 1998-04-08, but no notice ever went out.
     expect(await job('1998-04-20T00:00:00Z', outbox)).toMatchObject({ action: 'notice_sent', cycle: '1998-Q1', stage: 'notice_3d' });
     expect(await job('1998-04-22T00:00:00Z', outbox)).toMatchObject({ action: 'waiting_for_notice' });
+    await download('1998-03-31T16:00:00.000Z');
     expect(await job('1998-04-23T00:00:00Z', outbox)).toMatchObject({ action: 'purged', cycle: '1998-Q1' });
   });
 
@@ -158,5 +166,35 @@ describe('Automatic deletion', () => {
     await write('1998-05-01T00:00:00Z');
     expect(await job('1998-06-30T17:00:00Z', notifier(false))).toMatchObject({ action: 'notice_failed', stage: 'notice_7d' });
     expect(await job('1998-06-30T18:00:00Z', notifier(true))).toMatchObject({ action: 'notice_sent', stage: 'notice_7d' });
+  });
+
+  test('waits for a download, reminding every 3 days, and carries a waiting cycle into the next one', async () => {
+    const waiting = await write('1998-08-01T00:00:00Z');
+    const outbox = notifier();
+
+    // 1998-Q3 ends 1998-10-01 00:00 PHT and is due on 1998-10-08, but nobody downloads it.
+    expect(await job('1998-09-30T17:00:00Z', outbox)).toMatchObject({ action: 'notice_sent', cycle: '1998-Q3', stage: 'notice_7d' });
+    expect(await job('1998-10-07T17:00:00Z', outbox)).toMatchObject({ action: 'notice_sent', cycle: '1998-Q3', stage: 'overdue', sent: 3 });
+    const reminder = outbox.sent.at(-1)!;
+    expect(reminder.title).toBe('Audit logs are waiting to be downloaded before deletion');
+    expect(reminder.button).toEqual({ label: 'Download audit logs', link: `${settingsUrl}?cycle=1998-Q3` });
+    expect(reminder.idempotencyKey).toMatch(/^audit-retention:1998-Q3:overdue-1998-10-07:[0-9a-f]{16}$/);
+    expect(await job('1998-10-08T17:00:00Z', outbox)).toMatchObject({ action: 'waiting_for_download' });
+    expect(await job('1998-10-10T17:00:00Z', outbox)).toMatchObject({ action: 'notice_sent', stage: 'overdue' });
+    expect(await exists(waiting)).toBe(true);
+
+    // Still waiting when 1998-Q4 ends: its notices and deletion take the older events too.
+    const later = await write('1998-11-01T00:00:00Z');
+    expect(await job('1998-12-31T17:00:00Z', outbox)).toMatchObject({ action: 'notice_sent', cycle: '1998-Q4', stage: 'notice_7d' });
+    expect(outbox.sent.at(-1)!.body).toContain('The audit logs up to December 31, 1998');
+    expect(await job('1999-01-04T17:00:00Z', outbox)).toMatchObject({ action: 'notice_sent', stage: 'notice_3d' });
+
+    // An Archive of only 1998-Q3 does not cover 1998-Q4.
+    await download('1998-09-30T16:00:00.000Z');
+    expect(await job('1999-01-07T17:00:00Z', outbox)).toMatchObject({ action: 'notice_sent', cycle: '1998-Q4', stage: 'overdue' });
+    await download('1998-12-31T16:00:00.000Z');
+    expect(await job('1999-01-08T17:00:00Z', outbox)).toMatchObject({ action: 'purged', cycle: '1998-Q4' });
+    expect(await exists(waiting)).toBe(false);
+    expect(await exists(later)).toBe(false);
   });
 });
