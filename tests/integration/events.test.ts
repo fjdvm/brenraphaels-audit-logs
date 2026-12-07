@@ -644,6 +644,7 @@ const hrmsBulkAccountActions = ['account_request.bulk_requested', 'account_reque
 const hrmsErasureActions = ['data_erasure.completed', 'data_erasure.careers_account_removed'];
 const hrmsRetentionActions = ['retention_hold.placed', 'retention_hold.lifted', 'retention_hold.expired', 'retention.run_completed'];
 const hrmsAttendanceActions = ['attendance_file.imported', 'biometric_id.linked', 'payroll_inputs.exported'];
+const hrmsEmployeeImportActions = ['employees.imported'];
 const hrmsEmployeeActions = ['employee.document_replaced', 'employee.start_date_changed', ...hrmsLeavingActions];
 const hrmsModuleActions = [
   ...hrmsOfferActions.map(action => ({ module: 'Recruitment and Hiring', action })),
@@ -687,7 +688,7 @@ test('HRMS lists Training and Performance Modules and Actions and keeps its exis
     ...hrmsTrainingActions, ...hrmsPerformanceActions, ...hrmsJobActions, ...hrmsOfferActions, ...hrmsEmployeeActions,
     'record.created', 'record.updated', 'record.deleted', 'record.viewed',
   ]));
-  expect(hrms.actions).toHaveLength(4 + hrmsJobActions.length + 26 + hrmsOfferActions.length + hrmsEmployeeActions.length + hrmsBulkAccountActions.length + hrmsRetentionActions.length + hrmsErasureActions.length + hrmsAttendanceActions.length);
+  expect(hrms.actions).toHaveLength(4 + hrmsJobActions.length + 26 + hrmsOfferActions.length + hrmsEmployeeActions.length + hrmsBulkAccountActions.length + hrmsRetentionActions.length + hrmsErasureActions.length + hrmsAttendanceActions.length + hrmsEmployeeImportActions.length);
 });
 
 test.each(['training.created', 'rating.saved'])('metadata limits apply to the new HRMS Action %s', async action => {
@@ -847,5 +848,24 @@ test.each(hrmsAttendanceActions)('attendance Action %s accepts counts, period an
   expect((await post('Ellaine Torres')).status).toBe(400);
   expect((await post({ ...allowed, [Object.keys(allowed)[0]!]: -1 })).status).toBe(400);
   const batch = { events: [{ ...base, metadata: { ...allowed, file_name: 'a.xls' } }] };
+  expect((await request(app).post('/events/batch').auth(key, { type: 'bearer' }).send(batch)).status).toBe(400);
+});
+
+test('the employees imported Action accepts counts only and rejects a name, employee number, contact detail, Biometric ID or file name', async () => {
+  const key = await createKey(owner, 'write:HRMS');
+  const base = { ...event, source: 'HRMS', module: 'Employee Information', action: 'employees.imported' };
+  const post = (metadata: unknown) => request(app).post('/events').auth(key, { type: 'bearer' }).send({ ...base, metadata });
+  const allowed = { ready_count: 45, created_count: 44, rejected_count: 3 };
+  const stored = await post(allowed);
+  expect(stored.status).toBe(201);
+  const read = await request(app).get(`/events/${stored.body.id}`).auth(readKey, { type: 'bearer' });
+  expect(read.body).toMatchObject({ ...base, metadata: allowed });
+  expect((await post(undefined)).status).toBe(201);
+  for (const extra of [{ file_name: 'staff.xlsx' }, { employee_name: 'Ellaine Torres' }, { employee_number: 'BR-0001' }, { email: 'a@b.test' }, { phone: '09171234567' }, { biometric_id: '1001' }, { nested: [{ biometric_id: '1' }] }]) {
+    expect((await post({ ...allowed, ...extra })).status, JSON.stringify(extra)).toBe(400);
+  }
+  expect((await post('Ellaine Torres')).status).toBe(400);
+  expect((await post({ ...allowed, ready_count: -1 })).status).toBe(400);
+  const batch = { events: [{ ...base, metadata: { ...allowed, file_name: 'a.xlsx' } }] };
   expect((await request(app).post('/events/batch').auth(key, { type: 'bearer' }).send(batch)).status).toBe(400);
 });
