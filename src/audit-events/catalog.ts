@@ -40,7 +40,9 @@ export const hrmsAttendanceActions = ['attendance_file.imported', 'biometric_id.
 export const hrmsEmployeeImportActions = ['employees.imported'] as const;
 // Workplaces (fjdvm/hrms, POS branch sync): the POS list applied to HRMS, and HR-managed sites. Counts and ids only: see workplace-metadata.ts.
 export const hrmsWorkplaceActions = ['workplaces.synced_from_pos', 'workplace.created', 'workplace.renamed', 'workplace.closed', 'workplace.reopened', 'workplaces.linked_existing'] as const;
-const hrmsEmployeeActions = ['employee.document_replaced', 'employee.start_date_changed', ...hrmsLeavingActions, ...hrmsBulkAccountActions, ...hrmsRetentionActions, ...hrmsErasureActions, ...hrmsAttendanceActions, ...hrmsEmployeeImportActions, ...hrmsWorkplaceActions] as const;
+// The HR Report exported from the Dashboard (fjdvm/hrms). Range, format, signed flag and section count only: see hr-report-metadata.ts.
+export const hrmsHrReportActions = ['hr_report.exported'] as const;
+const hrmsEmployeeActions = ['employee.document_replaced', 'employee.start_date_changed', ...hrmsLeavingActions, ...hrmsBulkAccountActions, ...hrmsRetentionActions, ...hrmsErasureActions, ...hrmsAttendanceActions, ...hrmsEmployeeImportActions, ...hrmsWorkplaceActions, ...hrmsHrReportActions] as const;
 const hrmsPerformanceActions = [
   'kpi.activated', 'kpi.deactivated', 'weight_set.created', 'weight_set.updated',
   'performance_period.opened', 'non_working_date.added', 'non_working_date.updated',

@@ -646,6 +646,7 @@ const hrmsRetentionActions = ['retention_hold.placed', 'retention_hold.lifted', 
 const hrmsAttendanceActions = ['attendance_file.imported', 'biometric_id.linked', 'payroll_inputs.exported'];
 const hrmsEmployeeImportActions = ['employees.imported'];
 const hrmsWorkplaceActions = ['workplaces.synced_from_pos', 'workplace.created', 'workplace.renamed', 'workplace.closed', 'workplace.reopened', 'workplaces.linked_existing'];
+const hrmsHrReportActions = ['hr_report.exported'];
 const hrmsEmployeeActions = ['employee.document_replaced', 'employee.start_date_changed', ...hrmsLeavingActions];
 const hrmsModuleActions = [
   ...hrmsOfferActions.map(action => ({ module: 'Recruitment and Hiring', action })),
@@ -689,7 +690,7 @@ test('HRMS lists Training and Performance Modules and Actions and keeps its exis
     ...hrmsTrainingActions, ...hrmsPerformanceActions, ...hrmsJobActions, ...hrmsOfferActions, ...hrmsEmployeeActions,
     'record.created', 'record.updated', 'record.deleted', 'record.viewed',
   ]));
-  expect(hrms.actions).toHaveLength(4 + hrmsJobActions.length + 26 + hrmsOfferActions.length + hrmsEmployeeActions.length + hrmsBulkAccountActions.length + hrmsRetentionActions.length + hrmsErasureActions.length + hrmsAttendanceActions.length + hrmsEmployeeImportActions.length + hrmsWorkplaceActions.length);
+  expect(hrms.actions).toHaveLength(4 + hrmsJobActions.length + 26 + hrmsOfferActions.length + hrmsEmployeeActions.length + hrmsBulkAccountActions.length + hrmsRetentionActions.length + hrmsErasureActions.length + hrmsAttendanceActions.length + hrmsEmployeeImportActions.length + hrmsWorkplaceActions.length + hrmsHrReportActions.length);
 });
 
 test.each(['training.created', 'rating.saved'])('metadata limits apply to the new HRMS Action %s', async action => {
