@@ -632,7 +632,7 @@ const hrmsPerformanceActions = [
   'attendance_day.marked_absent', 'attendance.no_attendance_confirmed', 'rating.saved',
   'development_need.flagged',
 ];
-const hrmsOfferActions = ['offer.document_deadline_extended', 'offer.forfeited', 'offer.document_replacement_requested', 'offer.document_replacement_cancelled', 'offer.document_resubmitted'];
+const hrmsOfferActions = ['offer.document_deadline_extended', 'offer.forfeited', 'offer.document_replacement_requested', 'offer.document_replacement_cancelled', 'offer.document_resubmitted', 'offer.workplace_changed'];
 const hrmsLeavingActions = [
   'resignation.recorded', 'resignation.edited', 'resignation.cancelled',
   'access_cutoff.requested', 'access_cutoff.withdrawn', 'access_cutoff.confirmed',
