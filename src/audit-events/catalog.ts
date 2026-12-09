@@ -19,7 +19,7 @@ const hrmsTrainingActions = [
   'training.feedback_recorded', 'training.reminder_sent', 'training.notice_retried',
   'training_material.uploaded', 'training_material.deleted',
 ] as const;
-const hrmsOfferActions = ['offer.document_deadline_extended', 'offer.forfeited', 'offer.document_replacement_requested', 'offer.document_replacement_cancelled', 'offer.document_resubmitted'] as const;
+const hrmsOfferActions = ['offer.document_deadline_extended', 'offer.forfeited', 'offer.document_replacement_requested', 'offer.document_replacement_cancelled', 'offer.document_resubmitted', 'offer.workplace_changed'] as const;
 export const hrmsLeavingActions = [
   'resignation.recorded', 'resignation.edited', 'resignation.cancelled',
   'access_cutoff.requested', 'access_cutoff.withdrawn', 'access_cutoff.confirmed',
