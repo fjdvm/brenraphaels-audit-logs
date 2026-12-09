@@ -39,7 +39,7 @@ export const hrmsAttendanceActions = ['attendance_file.imported', 'biometric_id.
 // Importing existing Employees from a file (fjdvm/hrms#641). Counts only: see employee-import-metadata.ts. Each person created has the ordinary Employee-creation event.
 export const hrmsEmployeeImportActions = ['employees.imported'] as const;
 // Workplaces (fjdvm/hrms, POS branch sync): the POS list applied to HRMS, and HR-managed sites. Counts and ids only: see workplace-metadata.ts.
-export const hrmsWorkplaceActions = ['workplaces.synced_from_pos', 'workplace.created', 'workplace.renamed', 'workplace.closed', 'workplace.reopened'] as const;
+export const hrmsWorkplaceActions = ['workplaces.synced_from_pos', 'workplace.created', 'workplace.renamed', 'workplace.closed', 'workplace.reopened', 'workplaces.linked_existing'] as const;
 const hrmsEmployeeActions = ['employee.document_replaced', 'employee.start_date_changed', ...hrmsLeavingActions, ...hrmsBulkAccountActions, ...hrmsRetentionActions, ...hrmsErasureActions, ...hrmsAttendanceActions, ...hrmsEmployeeImportActions, ...hrmsWorkplaceActions] as const;
 const hrmsPerformanceActions = [
   'kpi.activated', 'kpi.deactivated', 'weight_set.created', 'weight_set.updated',
